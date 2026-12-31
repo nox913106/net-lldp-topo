@@ -292,6 +292,22 @@ def test_what_a_reboot_interrupted_is_closed_before_the_next_job():
     assert body.index("flock 9") < body.index("close_unfinished") < body.index("RUNNER_HELPER take")
 
 
+def test_the_runner_has_nothing_to_say_when_there_was_never_a_job(tmp_path):
+    """It runs at every start; under pipefail an `ls` of nothing made that first run a failure"""
+    script = NATIVE.read_text()
+    start = script.index("    # 工作紀錄留最近 200 筆")
+    tidy = script[start:script.index("\n}\n", start)]
+    (tmp_path / "jobs").mkdir()
+    for n in range(203):
+        (tmp_path / "jobs" / f"{n:03}.json").write_text("{}")
+        os.utime(tmp_path / "jobs" / f"{n:03}.json", (n, n))
+    for left in (200, 0):       # the oldest go; the second time there is none at all
+        subprocess.run(["bash", "-c", "set -euo pipefail\n" + tidy], env={**os.environ, "RUNNER_DIR": str(tmp_path)}, check=True)
+        assert len(list((tmp_path / "jobs").iterdir())) == left
+        for job in (tmp_path / "jobs").iterdir():
+            job.unlink()
+
+
 def test_a_few_jobs_in_a_row_do_not_switch_the_runner_off():
     """
     Five starts in ten seconds is systemd's default. The sixth (someone

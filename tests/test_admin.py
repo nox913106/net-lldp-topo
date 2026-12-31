@@ -478,6 +478,9 @@ def test_the_application_side_queues_and_reads_jobs(tmp_path, monkeypatch):
     (tmp_path / "runner" / "jobs" / f"{job_id}.log").write_text("all good")
     (tmp_path / "data" / "requests" / f"{job_id}.json").unlink()
     assert runner.job(job_id)["log"] == "all good"
+    # While it is under way the script's colours are still in the file
+    (tmp_path / "runner" / "jobs" / f"{job_id}.log").write_text("\x1b[1m==> packages\x1b[0m\n\x1b[0;32m[INFO]\x1b[0m there")
+    assert runner.job(job_id)["log"] == "==> packages\n[INFO] there"
     assert runner.busy() is None
 
 

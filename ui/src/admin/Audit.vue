@@ -67,7 +67,7 @@ const { form: keep, loaded, busy, save } = useSettings(['system'], { retention_d
           <thead><tr><th>{{ t('time') }}</th><th>{{ t('user') }}</th><th>{{ t('action') }}</th><th>{{ t('target') }}</th><th>{{ t('httpStatus') }}</th><th>{{ t('address') }}</th><th>{{ t('detail') }}</th></tr></thead>
           <tbody>
             <tr v-for="r in data.items" :key="r.id">
-              <td class="nw mono">{{ stamp(r.at) }}</td><td class="mono">{{ r.username }}</td><td class="nw"><code>{{ r.action }}</code></td><td>{{ r.target }}</td>
+              <td class="nw mono">{{ stamp(r.at) }}</td><td class="mono who">{{ r.username }}</td><td class="nw"><code>{{ r.action }}</code></td><td>{{ r.target }}</td>
               <td class="num" :class="{ refused: r.status >= 400 }">{{ r.status }}</td><td class="mono ip">{{ r.ip }}</td><td class="audit-detail"><div v-if="r.detail" tabindex="0">{{ JSON.stringify(r.detail) }}</div></td>
             </tr>
           </tbody>

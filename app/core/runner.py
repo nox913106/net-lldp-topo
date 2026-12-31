@@ -30,6 +30,7 @@ JOB_ID = re.compile(r"^\d{8}-\d{6}-[a-f0-9]{8}$")
 
 # systemd ends a job after half an hour (TimeoutStartSec of the runner's unit)
 LONGEST_JOB_SECONDS = 30 * 60 + 120
+COLOURS = re.compile(r"\x1b\[[0-9;]*m")
 INTERRUPTED = "工作沒有做完就中斷了（主機重開機，或背景執行器被停止）。請再執行一次。"
 
 
@@ -155,7 +156,9 @@ def job(job_id: str) -> Optional[dict]:
     try:
         with open(log, encoding="utf-8", errors="replace") as fh:
             text = fh.read()
-        data["log"] = text[-20000:]
+        # The script takes its colours out when the job is through; until then
+        # they stand in the file
+        data["log"] = COLOURS.sub("", text)[-20000:]
     except OSError:
         data["log"] = ""
     return data

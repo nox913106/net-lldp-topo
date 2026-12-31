@@ -103,6 +103,7 @@
 .admin-table .field { min-width: 8.5rem; padding: 0.3rem 0.5rem; }
 .admin-table tr.inactive td:nth-child(-n + 3) { opacity: 0.55; }
 .admin-table .ip { min-width: 8.5rem; }
+.admin-table .who { min-width: 7rem; }
 .audit-detail { min-width: 14rem; }
 .audit-detail div { max-height: 6.5rem; overflow: auto; font-family: var(--t-mono); font-size: 0.72rem; color: var(--t-ink-2); }
 

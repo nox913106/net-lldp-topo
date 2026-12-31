@@ -1432,8 +1432,8 @@ cmd_run_requests() {
         rm -rf "$stage"
     done
 
-    # 工作紀錄留最近 200 筆
-    ls -1t "$RUNNER_DIR"/jobs/*.json 2>/dev/null | tail -n +201 | while IFS= read -r old; do
+    # 工作紀錄留最近 200 筆。一筆都沒有時 ls 會失敗，那不是錯誤（開機時的那一次）
+    { ls -1t "$RUNNER_DIR"/jobs/*.json 2>/dev/null || true; } | tail -n +201 | while IFS= read -r old; do
         rm -f "$old" "${old%.json}.log"
     done
 }
