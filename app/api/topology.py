@@ -3,7 +3,7 @@ Topology API endpoints
 """
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import func, select
 from typing import Optional
 from datetime import datetime
 
@@ -187,6 +187,19 @@ async def get_topology(
         links=links,
         last_updated=utcnow()
     )
+
+
+@router.get("/counts")
+async def get_counts(db: AsyncSession = Depends(get_db)):
+    """How much there is. The settings page read the whole map to count its links."""
+    async def count(what, *where) -> int:
+        return (await db.execute(select(func.count()).select_from(what).where(*where))).scalar_one()
+
+    return {
+        "devices": await count(Device),
+        "links": await count(MergedLink, MergedLink.is_excluded == False, MergedLink.device_b_id.is_not(None)),  # noqa: E712
+        "alerts": await count(Alert, Alert.is_active == True),  # noqa: E712
+    }
 
 
 @router.get("/exclude-rules", response_model=list[ExcludeRuleResponse])

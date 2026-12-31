@@ -358,7 +358,6 @@
 
 .affected-devices-summary { width: 100%; font: inherit; font-size: 0.875rem; text-align: left; }
 .history-none { padding: 1rem; color: var(--text-secondary); }
-.load-error { margin: 0; padding: 0.75rem 1rem; color: var(--t-crit); border-bottom: 1px solid var(--t-grid); }
 
 /* One alert in a window */
 .alert-detail-section { margin-bottom: 1.25rem; }

@@ -34,6 +34,27 @@
         rotateEvery: ['Change every', '切換間隔', '切换间隔'],
         reloadPage: ['Reload', '重新載入', '重新加载'],
 
+        // The settings page
+        themeDark: ['Dark', '深色', '深色'],
+        themeLight: ['Light', '淺色', '浅色'],
+        snmpGet: ['SNMP Get', 'SNMP Get', 'SNMP Get'],
+        snmpWalk: ['SNMP Walk', 'SNMP Walk', 'SNMP Walk'],
+        addProfile: ['New alert profile', '新增告警設定檔', '新建告警配置'],
+        editProfile: ['Edit alert profile', '編輯告警設定檔', '编辑告警配置'],
+        profileName: ['Name', '名稱', '名称'],
+        profileNameRequired: ['A profile needs a name.', '請輸入名稱。', '请输入名称。'],
+        noProfiles: ['No profiles. Every device uses the built-in levels.', '還沒有設定檔，所有設備都使用內建的門檻。', '还没有配置，所有设备都使用内置的阈值。'],
+        confirmDeleteProfile: ['Delete the profile {name}? Devices that use it go back to the built-in levels.', '刪除設定檔「{name}」？使用它的設備會改回內建的門檻。', '删除配置“{name}”？使用它的设备会恢复为内置的阈值。'],
+        cpuLevels: ['CPU (%)', 'CPU（%）', 'CPU（%）'],
+        memoryLevels: ['Memory (%)', '記憶體（%）', '内存（%）'],
+        linkLevels: ['Link utilization (%)', '鏈路使用率（%）', '链路利用率（%）'],
+        linkShort: ['Link', '鏈路', '链路'],
+        levelsWrong: ['Levels are from 1 to 100, and critical has to be higher than warning.', '門檻要填 1 到 100，而且嚴重要高於警告。', '阈值要填 1 到 100，而且严重要高于警告。'],
+        trapWaits: ['Wait for a poll to confirm a linkDown/linkUp trap', '收到 linkDown／linkUp trap 時，等輪詢確認後才告警', '收到 linkDown／linkUp trap 时，等轮询确认后才告警'],
+        trapWaitsHelp: ['A trap always writes the state of the port immediately. With this on, the alert waits for the next fast cycle to agree with it: a lost, stale or forged trap then cannot page anybody, at the cost of up to one COLLECTOR_FAST_INTERVAL. Leave it off for the devices whose linkDown is the reason traps are enabled at all.',
+            '不論是否勾選，trap 都會立刻更新連接埠的狀態。勾選後，告警會等下一次快速輪詢確認才發出，遺失、過期或偽造的 trap 就不會驚動任何人，代價是最多晚一個 COLLECTOR_FAST_INTERVAL。如果啟用 trap 就是為了某些設備的 linkDown，請不要勾選。',
+            '不论是否勾选，trap 都会立刻更新端口的状态。勾选后，告警会等下一次快速轮询确认才发出，丢失、过期或伪造的 trap 就不会惊动任何人，代价是最多晚一个 COLLECTOR_FAST_INTERVAL。如果启用 trap 就是为了某些设备的 linkDown，请不要勾选。'],
+
         // The alerts page
         alertOpen: ['Open', '未解決', '未解决'],
         alertEnded: ['Resolved', '已解決', '已解决'],

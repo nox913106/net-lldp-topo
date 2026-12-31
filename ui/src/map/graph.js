@@ -4,6 +4,8 @@
  *
  * d3 is static/vendor/d3-7.9.0.min.js, which the page loads before this.
  */
+import { vendorName } from '../kinds.js';
+
 const d3 = window.d3;
 
 export default class TopologyGraph {
@@ -285,18 +287,6 @@ export default class TopologyGraph {
         return 'unknown';
     }
 
-    formatVendor(vendor) {
-        const vendors = {
-            'cisco_ios': 'Cisco IOS',
-            'cisco_nxos': 'Cisco NX-OS',
-            'hp_aruba': 'HP/Aruba',
-            'fortinet': 'Fortinet',
-            'paloalto': 'Palo Alto',
-            'ruckus': 'Ruckus'
-        };
-        return vendors[vendor] || vendor || 'Unknown';
-    }
-
     render() {
         this.linksGroup.selectAll('*').remove();
         this.nodesGroup.selectAll('*').remove();
@@ -389,7 +379,7 @@ export default class TopologyGraph {
             .attr('class', 'node-vendor')
             .attr('fill', '#8b949e')
             .attr('font-size', '10px')
-            .text(d => this.formatVendor(d.vendor));
+            .text(d => vendorName(d.vendor || 'unknown'));
 
         // Hostname label
         nodeElements.append('text')

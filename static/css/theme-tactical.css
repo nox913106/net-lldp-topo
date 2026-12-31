@@ -1440,6 +1440,7 @@
     border: 1px solid var(--t-grid);
     color: var(--t-ink);
     font: inherit;
+    font-size: 0.85rem;
 }
 :root textarea.field { resize: vertical; }
 :root .field:focus { outline: none; border-color: var(--t-accent); }
@@ -1447,6 +1448,28 @@
 :root .tick { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
 :root .question-text ~ .tick { margin-top: 0.75rem; }
 :root .form-error { margin: 0.75rem 0 0; color: var(--t-crit); overflow-wrap: anywhere; }
+/* Two columns; .wide is a row of its own */
+:root .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1rem; }
+:root .form-grid > .wide { grid-column: 1 / -1; }
+:root .form-grid > label:not(.tick) { display: flex; flex-direction: column; gap: 0.35rem; color: var(--t-ink-2); font-size: 0.85rem; }
+:root .form-grid input[type="color"] { height: 2.4rem; padding: 0.2rem; }
+:root .form-grid input[type="checkbox"] { flex: none; }
+:root .form-grid .tick { font-size: 0.85rem; }
+/* An answer that did not come, and the way to ask again */
+:root .load-error { margin: 0; padding: 0.75rem 1rem; color: var(--t-crit); border-bottom: 1px solid var(--t-grid); }
+/* A small button in a row */
+:root .btn-icon {
+    padding: 0.3rem 0.6rem;
+    background: var(--t-well) !important;
+    border: 1px solid var(--t-grid);
+    color: var(--t-ink);
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+:root .btn-icon:hover { border-color: var(--t-reticle); }
+:root .btn-icon.danger:hover { border-color: var(--t-crit); color: var(--t-crit); }
 :root .hierarchy-modal-footer { gap: 0.5rem; }
 :root .btn-primary { padding: 0.5rem 1rem; cursor: pointer; }
 :root .btn-primary.danger { background: var(--t-crit) !important; border-color: var(--t-crit) !important; color: #fff !important; }
@@ -1455,4 +1478,5 @@
 @media (max-width: 760px) {
     /* A phone zooms in on a field with smaller letters, and stays there */
     :root .field { font-size: 16px; }
+    :root .form-grid { grid-template-columns: minmax(0, 1fr); }
 }

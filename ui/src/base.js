@@ -97,6 +97,14 @@ export function when(stamp) {
 }
 export const clock = stamp => when(stamp)?.toLocaleTimeString() ?? '';
 export const dateTime = stamp => when(stamp)?.toLocaleString() ?? '';
+/** "5 minutes ago". The page asks again with a newer `now` (Date.now()) for as long as it is open. */
+export function ago(stamp, now) {
+  const d = when(stamp), s = d && (now - d) / 1000;
+  if (!d) return t('never');
+  if (s < 60) return t('justNow');
+  if (s < 3600) return t('minutesAgo', { n: Math.floor(s / 60) });
+  return s < 86400 ? t('hoursAgo', { n: Math.floor(s / 3600) }) : d.toLocaleDateString();
+}
 /** null is "not measured", which is something else than 0 % */
 export const percent = value => (value === null || value === undefined ? '—' : `${value.toFixed(1)}%`);
 export function bandwidth(mbps) {

@@ -70,7 +70,7 @@ test.describe('acknowledging', () => {
     await expect(form(page)).toHaveCount(0);
     await expect(card(page, 'acc-03')).toContainText('✓ 已確認 · operator');
     const [row] = await net.get('alerts', { id: 1 });
-    expect(row).toMatchObject({ acknowledge_reason: 'Backup is running', is_suppressed: 'False' });
+    expect(row).toMatchObject({ acknowledge_reason: 'Backup is running', is_suppressed: false });
   });
 
   test('from the window of an alert, with a pause', async ({ net, open }) => {
@@ -110,8 +110,8 @@ test.describe('acknowledging', () => {
     await form(page).getByRole('button', { name: '確認', exact: true }).click();
     await expect(page.locator('.notice')).toContainText('已確認 2 個告警');
     const rows = Object.fromEntries((await net.get('alerts')).map(r => [r.id, r]));
-    expect(rows[a]).toMatchObject({ acknowledge_reason: 'Power is off', is_suppressed: 'True', suppress_until: null });
-    expect(rows[1]).toMatchObject({ acknowledge_reason: 'Power is off', is_suppressed: 'True' });
+    expect(rows[a]).toMatchObject({ acknowledge_reason: 'Power is off', is_suppressed: true, suppress_until: null });
+    expect(rows[1]).toMatchObject({ acknowledge_reason: 'Power is off', is_suppressed: true });
     expect(rows[b].acknowledged_at).toBe(null);
     expect(rows[done].acknowledge_reason).toBe('Before');
     await expect(page.locator('#btn-ack-all')).toBeDisabled();

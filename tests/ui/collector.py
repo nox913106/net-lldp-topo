@@ -56,7 +56,7 @@ async def reset(db):
             await db.execute(delete(MODELS[table.name]))
     now = utcnow()
     db.add(AlertProfile(id=1, name="default", description="", is_default=True, thresholds={
-        "cpu_warning": 70, "cpu_critical": 90, "memory_warning": 70, "memory_critical": 90}))
+        "cpu": {"warning": 70, "critical": 90, "recovery_buffer": 5}, "memory": {"warning": 70, "critical": 90}}))
     ids = {}
     for number, (name, kind, up, ip, cpu, memory) in enumerate(NETWORK, 1):
         ids[name] = number
@@ -120,8 +120,7 @@ async def handle(ask):
                                  .execution_options(synchronize_session=False))
             elif do == "get":
                 rows = (await db.execute(select(model).where(*_where(model, ask["where"])))).scalars().all()
-                answer = {"rows": [{c.key: str(getattr(r, c.key)) if getattr(r, c.key) is not None else None
-                                    for c in model.__table__.columns} for r in rows]}
+                answer = {"rows": [{c.key: getattr(r, c.key) for c in model.__table__.columns} for r in rows]}
         await db.commit()
         return answer
 
@@ -134,7 +133,7 @@ async def connection(reader, writer):
             status, answer = "200 OK", await handle(json.loads(await reader.readexactly(length)))
         except Exception as e:  # the test shows it
             status, answer = "500 Failed", {"error": f"{type(e).__name__}: {e}"}
-        body = json.dumps(answer).encode()
+        body = json.dumps(answer, default=str).encode()
         writer.write(f"HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {len(body)}\r\n"
                      "Connection: close\r\n\r\n".encode() + body)
         await writer.drain()

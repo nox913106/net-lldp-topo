@@ -2,6 +2,7 @@
 /* The side panel for a device. `device` is the newest there is of it, so the numbers move while it is open. */
 import { ref, watch } from 'vue';
 import { alertType, get, t } from '../base.js';
+import { statusName, typeName, vendorName } from '../kinds.js';
 import { useLive } from '../live.js';
 import Meter from './Meter.vue';
 
@@ -20,9 +21,9 @@ watch(() => props.device.alert_count, () => list.refresh());
   <div class="detail-section">
     <h4>{{ t('deviceInfo') }}</h4>
     <div class="detail-row"><span class="detail-label">{{ t('ipAddress') }}</span><span class="detail-value">{{ device.ip_address }}</span></div>
-    <div class="detail-row"><span class="detail-label">{{ t('type') }}</span><span class="detail-value">{{ t(device.device_type || 'unknown') }}</span></div>
-    <div class="detail-row"><span class="detail-label">{{ t('vendor') }}</span><span class="detail-value">{{ device.vendor || t('unknown') }}</span></div>
-    <div class="detail-row"><span class="detail-label">{{ t('status') }}</span><span class="detail-value">{{ t(device.status) }}</span></div>
+    <div class="detail-row"><span class="detail-label">{{ t('type') }}</span><span class="detail-value">{{ typeName(device.device_type || 'unknown') }}</span></div>
+    <div class="detail-row"><span class="detail-label">{{ t('vendor') }}</span><span class="detail-value">{{ vendorName(device.vendor || 'unknown') }}</span></div>
+    <div class="detail-row"><span class="detail-label">{{ t('status') }}</span><span class="detail-value">{{ statusName(device.status) }}</span></div>
   </div>
   <div class="detail-section">
     <h4>{{ t('metrics') }}</h4>

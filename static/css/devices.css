@@ -1,0 +1,172 @@
+/* The devices page (ui/src/devices) */
+
+.devices-table-container {
+    flex: 1;
+    overflow: auto;
+    background: var(--bg-secondary);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+}
+
+.devices-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.devices-table th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-tertiary);
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-weight: 500;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+}
+
+.devices-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.devices-table tr:hover {
+    background: var(--bg-tertiary);
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.status-badge.managed {
+    background: rgba(63, 185, 80, 0.2);
+    color: var(--success);
+}
+
+.status-badge.offline {
+    background: rgba(248, 81, 73, 0.2);
+    color: var(--danger);
+}
+
+.status-badge.unknown {
+    background: rgba(139, 148, 158, 0.2);
+    color: var(--text-secondary);
+}
+
+.metric-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.metric-bar-bg {
+    width: 60px;
+    height: 6px;
+    background: var(--bg-primary);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.metric-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.3s;
+}
+
+.metric-bar-fill.normal {
+    background: var(--success);
+}
+
+.metric-bar-fill.warning {
+    background: var(--warning);
+}
+
+.metric-bar-fill.critical {
+    background: var(--danger);
+}
+
+.actions-cell {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem;
+}
+
+.pagination button {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.pagination button.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg-primary);
+}
+
+.devices-container {
+    flex: 1;
+    min-height: 0;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.toolbar,
+.search-box { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.toolbar { justify-content: space-between; margin-bottom: 1rem; }
+.search-box .field { width: auto; }
+.search-box input.field { width: 300px; }
+
+.devices-table thead th { white-space: nowrap; z-index: 1; }
+.devices-table thead button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+}
+.devices-table thead th[aria-sort] { color: var(--t-ink) !important; }
+/* The name of the row: a heading to a screen reader, a cell to the eye */
+.devices-table tbody th {
+    position: static;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--t-grid);
+    background: none !important;
+    color: var(--t-ink) !important;
+    font-size: inherit !important;
+    letter-spacing: 0;
+    text-transform: none;
+    overflow-wrap: anywhere;
+}
+.devices-table .none td { padding: 2rem; text-align: center; color: var(--t-ink-2); }
+.devices-table td { white-space: nowrap; }
+
+@media (max-width: 760px) {
+    .devices-container { padding: 0.75rem; }
+    .search-box { flex: 1 1 100%; }
+    .search-box input.field { flex: 1 1 100%; width: auto; }
+    .search-box select.field { flex: 1; min-width: 0; }
+    /* The table is wider than a phone: it moves under the names */
+    .devices-table th,
+    .devices-table td,
+    .devices-table tbody th { padding: 0.65rem 0.6rem; }
+    .devices-table th:first-child { position: sticky; left: 0; max-width: 9rem; background: var(--t-panel) !important; }
+    .devices-table thead th:first-child { z-index: 2; background: var(--t-well) !important; }
+    .pagination { flex-wrap: wrap; padding: 0.6rem 0 0; }
+}

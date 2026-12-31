@@ -251,7 +251,8 @@ def test_nothing_asks_for_a_key_that_does_not_exist():
 # Strings used to be visible in English on a Chinese page: the dictionary had
 # them all along, the page just never asked.
 
-NAMES = {"mf-topomon"}
+# The same in every language: the product, the community most devices ship with, and a language in its own words
+NAMES = {"mf-topomon", "public", "English"}
 
 
 @pytest.mark.parametrize("source", [p for p in VUE if p.suffix == ".vue"], ids=lambda p: p.name)

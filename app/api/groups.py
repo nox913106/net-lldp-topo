@@ -51,6 +51,10 @@ class DeviceAssignment(BaseModel):
     device_ids: List[int]
 
 
+class DeviceMove(DeviceAssignment):
+    from_group_id: Optional[int] = None
+
+
 def _response(group: DeviceGroup, device_count: int = 0) -> GroupResponse:
     return GroupResponse(
         id=group.id,
@@ -173,45 +177,45 @@ async def get_group_devices(
     }
 
 
+async def _take_out(db: AsyncSession, group_id: int, device_ids: List[int]) -> int:
+    members = (await db.execute(select(DeviceGroupMember).where(
+        DeviceGroupMember.group_id == group_id, DeviceGroupMember.device_id.in_(device_ids)
+    ))).scalars().all()
+    for member in members:
+        await db.delete(member)
+    return len(members)
+
+
 @router.post("/{group_id}/devices")
 async def assign_devices_to_group(
     group_id: int,
-    assignment: DeviceAssignment,
+    assignment: DeviceMove,
     db: AsyncSession = Depends(get_db)
 ):
-    """Assign devices to a group"""
-    # Verify group exists
-    result = await db.execute(
-        select(DeviceGroup).where(DeviceGroup.id == group_id)
-    )
-    if not result.scalar_one_or_none():
-        raise HTTPException(status_code=404, detail="Group not found")
-    
+    """
+    Put devices into a group; with from_group_id, out of that one as well.
+
+    A move used to be two requests, one to put them in and one to take them
+    out. When the second one did not arrive they were in both.
+    """
+    await _get_group(db, group_id)
+
     # Only devices that exist: an id that is not one would be a foreign key
     # violation at commit, and take the valid ones down with it.
-    known = {row[0] for row in (await db.execute(
+    known = set((await db.execute(
         select(Device.id).where(Device.id.in_(assignment.device_ids))
-    )).all()} if assignment.device_ids else set()
+    )).scalars())
+    there = set((await db.execute(
+        select(DeviceGroupMember.device_id).where(DeviceGroupMember.group_id == group_id)
+    )).scalars())
+    added = known - there
+    db.add_all(DeviceGroupMember(device_id=device_id, group_id=group_id) for device_id in sorted(added))
 
-    # Add device memberships
-    added = 0
-    for device_id in dict.fromkeys(assignment.device_ids):
-        if device_id not in known:
-            continue
-        # Check if already a member
-        existing = await db.execute(
-            select(DeviceGroupMember).where(
-                DeviceGroupMember.device_id == device_id,
-                DeviceGroupMember.group_id == group_id
-            )
-        )
-        if not existing.scalar_one_or_none():
-            member = DeviceGroupMember(device_id=device_id, group_id=group_id)
-            db.add(member)
-            added += 1
-    
+    removed = 0
+    if assignment.from_group_id is not None and assignment.from_group_id != group_id:
+        removed = await _take_out(db, assignment.from_group_id, assignment.device_ids)
     await db.commit()
-    return {"status": "success", "added": added}
+    return {"status": "success", "added": len(added), "removed": removed}
 
 
 @router.delete("/{group_id}/devices")
@@ -221,19 +225,7 @@ async def remove_devices_from_group(
     db: AsyncSession = Depends(get_db)
 ):
     """Remove devices from a group"""
-    removed = 0
-    for device_id in assignment.device_ids:
-        result = await db.execute(
-            select(DeviceGroupMember).where(
-                DeviceGroupMember.device_id == device_id,
-                DeviceGroupMember.group_id == group_id
-            )
-        )
-        member = result.scalar_one_or_none()
-        if member:
-            await db.delete(member)
-            removed += 1
-    
+    removed = await _take_out(db, group_id, assignment.device_ids)
     await db.commit()
     return {"status": "success", "removed": removed}
 

@@ -1,7 +1,7 @@
 """
 Devices API endpoints
 """
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import asc, delete, desc, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -32,8 +32,21 @@ SORTABLE = {
 }
 
 
+def _shown(http: Request, device: Device) -> DeviceResponse:
+    """
+    A device as this account may see it. The community is the password the
+    device answers SNMP to, and only somebody who may change it needs it.
+    """
+    shown = DeviceResponse.model_validate(device)
+    user = getattr(http.state, "user", None)
+    if user is not None and not user.at_least("operator"):
+        shown.snmp_community = None
+    return shown
+
+
 @router.get("", response_model=DeviceListResponse)
 async def list_devices(
+    http: Request,
     skip: int = 0,
     limit: int = 100,
     status: Optional[str] = None,
@@ -81,7 +94,7 @@ async def list_devices(
         query = query.limit(limit)
 
     devices = (await db.execute(query)).scalars().all()
-    return DeviceListResponse(devices=devices, total=total)
+    return DeviceListResponse(devices=[_shown(http, d) for d in devices], total=total)
 
 
 async def _check_profile(db: AsyncSession, profile_id: Optional[int]) -> None:
@@ -245,6 +258,7 @@ async def get_device_hierarchy(
 
 @router.get("/{device_id}", response_model=DeviceResponse)
 async def get_device(
+    http: Request,
     device_id: int,
     db: AsyncSession = Depends(get_db)
 ):
@@ -260,7 +274,7 @@ async def get_device(
             detail=f"Device with id {device_id} not found"
         )
     
-    return device
+    return _shown(http, device)
 
 
 @router.put("/{device_id}", response_model=DeviceResponse)

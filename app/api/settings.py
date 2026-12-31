@@ -4,7 +4,7 @@ Settings API endpoints
 import asyncio
 import logging
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from app.config import get_settings
 from app.core import live
@@ -35,14 +35,25 @@ async def apply_discovery(settings_data: SNMPSettings) -> None:
 
 
 @router.get("", response_model=SNMPSettings)
-async def get_snmp_settings():
-    """Get current SNMP and discovery settings"""
-    return load_settings()
+async def get_snmp_settings(http: Request):
+    """
+    Get current SNMP and discovery settings. The community is the password the
+    devices answer to: a read-only account gets the rest without it.
+    """
+    current = load_settings()
+    user = getattr(http.state, "user", None)
+    if user is not None and not user.at_least("operator"):
+        current.default_community = ""
+    return current
 
 
 @router.post("")
-async def save_snmp_settings(settings_data: SNMPSettings):
-    """Save SNMP and discovery settings"""
+async def save_snmp_settings(changes: SNMPSettings):
+    """
+    Save SNMP and discovery settings: what was sent, and nothing else. A field
+    that is not in the request used to go back to its default.
+    """
+    settings_data = load_settings().model_copy(update=changes.model_dump(exclude_unset=True))
     try:
         save_settings(settings_data)
     except OSError as exc:

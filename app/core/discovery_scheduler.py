@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.config import get_settings
+from app.core import live
 from app.core.clock import utcnow
 from app.core.device_type import guess_device_type
 from app.core.snmp_collector import SNMPCollector
@@ -102,6 +103,7 @@ class DiscoveryScheduler:
             "answered": total_discovered,
             "added": total_added,
         }
+        live.touch(live.SETTINGS)
         logger.info(f"Discovery cycle completed: discovered={total_discovered}, added={total_added}")
 
     async def scan_subnet(self, subnet_str: str, collector: SNMPCollector) -> tuple:

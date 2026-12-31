@@ -369,6 +369,54 @@ def test_devices_can_get_into_a_group_from_the_unassigned_list():
     assert listed[0]["device_count"] == 2
 
 
+def test_moving_devices_to_another_group_is_one_step():
+    """
+    It was two requests, into the one and out of the other. A connection that
+    broke between them left the devices in both.
+    """
+    async def check():
+        await _clean()
+        async with async_session_maker() as db:
+            ids = [(await _device(db, "sw-%d" % n, "10.0.0.%d" % n)).id for n in range(4)]
+            await db.commit()
+        async with await _client() as client:
+            a, b = [(await client.post("/api/v1/groups", json={"name": n})).json()["id"] for n in "ab"]
+            await client.post("/api/v1/groups/%d/devices" % a, json={"device_ids": ids[:3]})
+            moved = await client.post("/api/v1/groups/%d/devices" % b,
+                                      json={"device_ids": ids[1:], "from_group_id": a})
+            again = await client.post("/api/v1/groups/%d/devices" % b,
+                                      json={"device_ids": ids[1:], "from_group_id": b})
+            gone = await client.post("/api/v1/groups/99999999/devices",
+                                     json={"device_ids": ids[:1], "from_group_id": a})
+            out = await client.request("DELETE", "/api/v1/groups/%d/devices" % b, json={"device_ids": [ids[3], 10 ** 8]})
+            left = [[d["id"] for d in (await client.get("/api/v1/groups/%d/devices" % g)).json()["devices"]] for g in (a, b)]
+        return ids, moved, again, gone, out, left
+
+    ids, moved, again, gone, out, left = run(check())
+    assert moved.json() == {"status": "success", "added": 3, "removed": 2}
+    assert again.json() == {"status": "success", "added": 0, "removed": 0}     # to where they are: they stay
+    assert gone.status_code == 404                                             # and nothing was taken out
+    assert out.json()["removed"] == 1
+    assert left == [[ids[0]], [ids[1], ids[2]]]
+
+
+def test_the_snmp_community_is_for_those_who_may_change_it():
+    """It is the password a device answers SNMP to; a read-only account got it with every list."""
+    async def check():
+        await _clean()
+        async with async_session_maker() as db:
+            one = (await _device(db, "sw-1", "10.0.0.1")).id
+            await db.commit()
+        seen = {}
+        for role in ("viewer", "operator"):
+            async with authed_client(main_module.app, role) as client:
+                seen[role] = [(await client.get("/api/v1/devices")).json()["devices"][0]["snmp_community"],
+                              (await client.get("/api/v1/devices/%d" % one)).json()["snmp_community"]]
+        return seen
+
+    assert run(check()) == {"viewer": [None, None], "operator": ["public", "public"]}
+
+
 def test_profile_names_and_profiles_in_use():
     async def check():
         await _clean()
@@ -438,6 +486,39 @@ def test_settings_are_saved_on_the_server_and_validated(settings_file):
     assert json.loads(settings_file.read_text())["enable_subnet_restriction"] is True
     # The community is in that file
     assert settings_file.stat().st_mode & 0o077 == 0
+
+
+def test_saving_one_setting_leaves_the_others(settings_file):
+    """What was not sent went back to its default: two people on the page undid each other's work"""
+    async def check():
+        async with await _client() as client:
+            await client.post("/api/v1/settings", json={"default_community": "s3cret", "allowed_subnets": ["10.0.0.0/8"]})
+            answer = await client.post("/api/v1/settings", json={"discovery_interval": 7200})
+        async with authed_client(main_module.app, "viewer") as client:
+            return answer.json()["settings"], (await client.get("/api/v1/settings")).json()
+
+    saved, seen = run(check())
+    assert saved == {"default_community": "s3cret", "allowed_subnets": ["10.0.0.0/8"], "enable_subnet_restriction": False,
+                     "discovery_enabled": False, "discovery_interval": 7200}
+    assert json.loads(settings_file.read_text()) == saved
+    assert seen == {**saved, "default_community": ""}       # not for an account that may only look
+
+
+def test_the_counts_are_those_of_the_map():
+    async def check():
+        await _clean()
+        async with async_session_maker() as db:
+            a, b, c = [await _device(db, "sw-%d" % n, "10.0.0.%d" % n) for n in range(3)]
+            db.add_all([MergedLink(device_a_id=a.id, device_b_id=b.id), MergedLink(device_a_id=a.id, device_b_id=c.id, is_excluded=True),
+                        Alert(device_id=a.id, alert_type="cpu_high", severity="warning", is_active=True),
+                        Alert(device_id=a.id, alert_type="cpu_high", severity="warning", is_active=False)])
+            await db.commit()
+        async with await _client() as client:
+            return (await client.get("/api/v1/topology/counts")).json(), (await client.get("/api/v1/topology?view=full")).json()
+
+    counts, whole = run(check())
+    assert counts == {"devices": 3, "links": 1, "alerts": 1}
+    assert (counts["devices"], counts["links"]) == (len(whole["nodes"]), len(whole["links"]))
 
 
 def test_the_subnet_restriction_is_enforced_by_the_server(settings_file):
