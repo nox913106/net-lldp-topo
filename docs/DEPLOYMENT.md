@@ -2,7 +2,7 @@
 
 ## 一行安裝
 
-一台乾淨的 Debian 12／13 或 Ubuntu 24.04：
+一台乾淨的 Debian 12／13 或 Ubuntu 24.04／26.04：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/nox913106/net-lldp-topo/main/scripts/bootstrap.sh | sudo bash
@@ -342,7 +342,7 @@ sudo ufw enable
 
 | 項目 | 最低 | 建議 |
 |---|---|---|
-| OS | Debian 12／13、Ubuntu 24.04（amd64） | 同左 |
+| OS | Debian 12／13、Ubuntu 24.04／26.04（amd64） | 同左 |
 | CPU | 2 cores | 4 cores（500 台約吃 24% 的 CPU，見 PERFORMANCE.md） |
 | RAM | 4 GB | 8 GB |
 | Disk | 20 GB | 50 GB SSD |
@@ -359,6 +359,12 @@ sudo ufw enable
 進去；網頁上的完整健檢、立即備份、下載、換 HTTPS 憑證（443 送出的指紋確實
 換了）、檢查更新、一鍵升級、還原，每一個都由 path 單元觸發 root 工作完成，
 單元檔的沙箱設定（`ProtectSystem=full`、`NoNewPrivileges` 等）也都在生效。
+
+Ubuntu 26.04（Python 3.14、PostgreSQL 18、nginx 1.28、systemd 259、sudo-rs）在
+以 systemd 為 PID 1 的容器裡驗過：一行安裝、登入、健檢、網頁上的備份、從備份
+復原、指令與網頁上的升級、重開機後自己起來、解除安裝、在留下的資料上重裝、以及
+`--purge`；鎖定的套件在 Python 3.14 上裝得起來；`tests/` 整套通過，包括對 snmpsim 真的走一次 SNMP，資料庫的部分另外在
+PostgreSQL 18 上跑過。還沒驗過的：AD 登入。
 
 安裝之後主機與瀏覽器都不需要連得到網際網路：介面用的檔案都隨程式一起送
 （`static/vendor/`）。升級需要連得到 git 來源與 PyPI（或它們的內部鏡像）。
