@@ -274,6 +274,10 @@ sudo mf-topomon upgrade
 5. 健康檢查，包含「登入有在要求」；
 6. **沒過就自動回到升級前的 commit**，重啟，然後把失敗的日誌印出來。
 
+開著的畫面不用去按重新整理：服務重啟時右上角會短暫顯示「定時更新」，連回來就是
+「即時」。介面本身有新版時，拓撲圖與告警頁（掛在牆上的那種）會自己重新載入；其他
+頁面等到下一次切換頁面才換，不會把填到一半的表單弄丟。
+
 ### 從沒有登入功能的舊版升級
 
 舊版的認證是 nginx 上的一組 basic auth 密碼。升級之後：
@@ -361,7 +365,7 @@ sudo ufw enable
 單元檔的沙箱設定（`ProtectSystem=full`、`NoNewPrivileges` 等）也都在生效。
 
 安裝之後主機與瀏覽器都不需要連得到網際網路：介面用的檔案都隨程式一起送
-（`static/vendor/`）。升級需要連得到 git 來源與 PyPI（或它們的內部鏡像）。
+（`static/app/`、`static/vendor/`）。升級需要連得到 git 來源與 PyPI（或它們的內部鏡像）。
 
 ---
 
@@ -387,6 +391,21 @@ sudo mf-topomon logs collector     # 只看收集器
 sudo journalctl -u mf-topomon-app --since "1 hour ago"
 sudo tail -f /var/log/nginx/error.log
 ```
+
+---
+
+### 右上角顯示「定時更新」而不是「即時」
+
+畫面還是會更新，只是改成每 30～60 秒問一次。依序看：
+
+1. `sudo mf-topomon logs app` 有沒有 `Live updates interrupted`：應用程式跟
+   PostgreSQL 之間的通知連線斷了，它會自己重試；
+2. 中間有沒有**別的**反向代理或資安閘道把回應整段收完才放行。`/api/v1/events`
+   是一條一直開著的回應，不能被緩衝。本專案的 nginx 站台已經設好。
+
+「即時」指的是資料一寫進資料庫就到畫面（實測約 1 秒）。設備斷線多久會被**發現**
+是另一回事：看輪詢間隔（預設 60 秒，連續幾輪沒回應才算離線）。要更快就開 SNMP
+trap，見 [CONFIGURATION.md](CONFIGURATION.md)。
 
 ---
 

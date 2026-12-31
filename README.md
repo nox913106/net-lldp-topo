@@ -38,7 +38,7 @@ LLDP/CDP Topology Monitor - 網路拓撲監控系統
 安裝程式會用 `apt` 裝 PostgreSQL、nginx 與 Python，主機上不用先準備什麼。
 
 裝完之後**管理主機與瀏覽器都不需要連得到網際網路**。介面要用的檔案都隨程式
-一起送（d3 在 `static/vendor/`，見那裡的 README），所以放在沒有對外路由的
+一起送（程式在 `static/app/`、字型在 `static/vendor/`），所以放在沒有對外路由的
 管理網段也會正常顯示 —— 這點由 `tests/test_static_assets.py` 守著，因為少
 一個檔案的話瀏覽器是靜靜地畫不出來，不會報錯。
 
@@ -271,17 +271,22 @@ SNMPSIM_BIN=.venv-sim/bin/snmpsim-command-responder pytest
 # 型別檢查（規則集很窄，原因寫在 pyrightconfig.json 裡）
 npx pyright@1.1.414
 
+# 改介面：原始碼在 frontend/，建置結果 static/app/ 要一起 commit
+# （部署的主機上沒有 Node，升級就是 git pull）。說明見 frontend/README.md
+cd frontend && npm ci && npm run build
+
 # 改了依賴之後重新產生 lock
 pip install pip-tools
 pip-compile --generate-hashes --strip-extras --no-header requirements.in
 ```
 
-`.github/workflows/ci.yml` 跑三個工作：**tests**（照 lock 安裝，起一個 SNMP
+`.github/workflows/ci.yml` 跑四個工作：**tests**（照 lock 安裝，起一個 SNMP
 模擬器與一個 nginx，跑 189 項測試 —— 而且跑兩次，一次 SQLite、一次
 `postgres:15`，因為有兩類錯只在 PostgreSQL 發作，見
 [docs/PERFORMANCE.md 第 39.3 節](docs/PERFORMANCE.md)）、
 **lock**（就地重編三份 lock 再 `git diff --exit-code`，抓「改了 `.in` 沒重編」
-和手改 `.txt`）、**typecheck**（pyright）。測試在沒有模擬器時會 skip 而不是
+和手改 `.txt`）、**frontend**（重新建置介面再比對，抓「改了原始碼沒重建」）、
+**typecheck**（pyright）。測試在沒有模擬器時會 skip 而不是
 fail，但 CI 設 `REQUIRE_SNMPSIM=1` 把那個 skip 變成失敗 —— 否則 CI 會在什麼
 都沒測的情況下變綠。
 

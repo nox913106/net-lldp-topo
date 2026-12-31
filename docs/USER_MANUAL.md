@@ -36,7 +36,7 @@
 
 | 層級 | 技術 |
 |-----|-----|
-| 前端 | HTML5 + CSS3 + JavaScript (vis.js) |
+| 前端 | Vue 3 + D3.js |
 | 後端 | Python FastAPI |
 | 資料庫 | SQLite |
 | 協定 | SNMP v2c (LLDP-MIB) |

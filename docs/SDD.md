@@ -49,13 +49,13 @@
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
 │                           Client Layer                              │
-│                    Web Browser (D3.js Topology)                     │
+│                    Web Browser (Vue 3 + D3.js)                      │
 └─────────────────────────────────────────────────────────────────────┘
-                                   │ HTTP/WebSocket
+                                   │ HTTPS / Server-Sent Events
                                    ▼
 ┌─────────────────────────────────────────────────────────────────────┐
 │                         Application Layer                           │
-│     Nginx  │  FastAPI (REST API)  │  WebSocket (Real-time)          │
+│     Nginx  │  FastAPI (REST API)  │  SSE (Real-time)                │
 └─────────────────────────────────────────────────────────────────────┘
                                    │
                                    ▼
@@ -227,8 +227,15 @@ CRITICAL → (value < recovery) → NORMAL + 復歸通知
 | `/` | 首頁 - 拓撲圖 |
 | `/devices` | 設備管理列表 |
 | `/alerts` | 告警管理 |
-| `/profiles` | Profile 管理 |
-| `/settings` | 系統設定 |
+| `/groups` | 群組管理 |
+| `/settings` | 系統設定（含告警設定檔） |
+| `/admin` | 後台（系統管理員） |
+| `/login` | 登入。唯一不是 Vue 的頁面：它要在登入之前就載得到 |
+
+除了登入頁，每個網址送出的都是同一份 `static/app/index.html`（Vue 3 單檔元件、
+vue-router），切換頁面不重新載入。原始碼在 `frontend/`，說明見
+[frontend/README.md](../frontend/README.md)。資料變了由伺服器推送，見
+[SDD-API.md 第 7 節](SDD-API.md)。
 
 ### 8.2 Link 顏色編碼
 
@@ -283,7 +290,8 @@ mf-topomon/
 │   ├── models/        # 資料模型
 │   ├── schemas/       # Pydantic Schemas
 │   └── db/            # 資料庫
-├── static/            # 前端靜態檔案
+├── frontend/          # 前端原始碼（Vue 3、Vite）
+├── static/            # 送給瀏覽器的檔案；static/app/ 是 frontend/ 的建置結果
 ├── docs/              # 文件
 ├── tests/             # 測試
 └── docker-compose.yml

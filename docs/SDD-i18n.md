@@ -121,6 +121,13 @@ Language preference is stored in `localStorage` under the key `language`. The sy
 2. Defaults to English if no preference exists
 3. Updates all elements with `data-i18n` attributes when language changes
 
+The pages are Vue components since 2026-12 (`frontend/src/`): they call
+`t('key')` from `core/i18n.js`, which reads the same dictionaries
+(`static/js/i18n.js`, `static/js/i18n-admin.js`) and redraws at once when the
+language changes. Only the login page still uses `data-i18n`.
+`tests/test_static_assets.py` checks that every key exists in all three
+languages and that no component has words outside the dictionary.
+
 ## Files Modified for i18n
 
 ### Recent Updates (2025-12-13)

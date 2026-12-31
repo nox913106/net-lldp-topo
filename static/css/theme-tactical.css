@@ -1099,6 +1099,11 @@
     overflow-y: auto;
 }
 :root .focus-bar[hidden] { display: none; }
+/* The device panel slides over the right edge of the map, where the button
+   that ends the focus is */
+@media (min-width: 900px) {
+    :root body:has(.detail-panel) .focus-bar { right: 350px; }
+}
 :root .focus-bar.auto { border-color: var(--t-crit); }
 :root .focus-bar-head {
     display: flex;
