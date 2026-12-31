@@ -19,6 +19,7 @@ What is *not* here: a real deployment. That needs a docker daemon and several
 minutes, and it is the one thing CI cannot do for free. docs/DEPLOYMENT.md
 says what was and was not exercised.
 """
+import json
 import os
 import re
 import shutil
@@ -379,6 +380,24 @@ def test_every_failed_check_comes_with_a_command_to_run():
     assert len(calls) >= 8, "found only %d checks that can fail" % len(calls)
     without = [message for message, fix in calls if not fix.strip()]
     assert without == [], f"no fix command for: {without}"
+
+
+def test_doctor_waits_for_a_collector_that_has_only_just_started():
+    """
+    A collector writes its first report a few seconds after it starts, and
+    doctor right after an upgrade falls into that gap. The wait was there but
+    never ran: it looked for "reporting":false, and app/cli.py prints a space
+    after the colon. So the script's own condition is tried on what
+    json.dumps really writes.
+    """
+    text = NATIVE.read_text()
+    condition = re.search(r'while (\[\[ "\$status" .*? \]\]) && unit_active', text)
+    assert condition, "doctor no longer waits for the first report"
+    for reporting, expected in ((False, 0), (True, 1)):
+        status = json.dumps({"reporting": reporting, "processes": []}, default=str)
+        result = subprocess.run(["bash", "-c", condition.group(1)],
+                                env={**os.environ, "status": status})
+        assert result.returncode == expected, status
 
 
 def test_an_upgrade_backs_up_first_and_rolls_back_on_failure():

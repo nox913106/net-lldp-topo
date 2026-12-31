@@ -893,7 +893,7 @@ cmd_doctor() {
     # 收集器啟動後先等資料庫幾秒才寫第一筆回報。剛重啟完就跑 doctor 會撞上
     # 那段空窗，而「服務在跑、只是還沒回報」不該被說成壞掉 —— 所以只在服務
     # 確實在跑的時候，多等它一下。
-    while [[ "$status" == *'"reporting":false'* ]] && unit_active "$COLLECTOR_UNIT" \
+    while [[ "$status" =~ \"reporting\":[[:space:]]*false ]] && unit_active "$COLLECTOR_UNIT" \
             && (( waited < 20 )); do
         sleep 2
         waited=$((waited + 2))
