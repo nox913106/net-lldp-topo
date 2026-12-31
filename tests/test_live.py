@@ -279,9 +279,9 @@ def server(tmp_path_factory):
     proc.wait()
 
 
-def _login(base):
+def _login(base, username="live-viewer"):
     r = httpx.post(base + "/api/v1/auth/login", headers={"X-Requested-With": "t"},
-                   json={"username": "live-viewer", "password": authed_client.PASSWORD})
+                   json={"username": username, "password": authed_client.PASSWORD})
     assert r.status_code == 200, r.text
     return {"mft_session": r.cookies["mft_session"]}
 
@@ -326,6 +326,38 @@ def test_logging_out_ends_the_stream(server):
     r = httpx.post(base + "/api/v1/auth/logout", cookies=cookies, headers={"X-Requested-With": "t"})
     assert r.status_code == 200
     assert stream.wait(lambda n, d: n == "logout") - asked < 5
+
+
+def test_an_account_that_may_no_longer_look_stops_watching(server):
+    """
+    Turned into a guest, the session itself lives on - it is what shows "ask
+    your administrator". The map behind it must not.
+    """
+    from app.core import auth
+    from app.models.admin import User
+
+    async def account(role):
+        async with async_session_maker() as db:
+            await auth.create_local_user(db, "live-demoted", authed_client.PASSWORD, role)
+
+    async def downgrade():
+        async with async_session_maker() as db:
+            await db.execute(update(User).where(User.username == "live-demoted").values(role="guest"))
+            await db.commit()
+        return time.monotonic()
+
+    base, _ = server
+    run(account("viewer"))
+    cookies = _login(base, "live-demoted")
+    stream = Stream(base, cookies)
+    stream.wait(lambda n, d: n == "hello")
+
+    asked = run(downgrade())
+    assert stream.wait(lambda n, d: n == "logout") - asked < 5
+    me = httpx.get(base + "/api/v1/auth/me", cookies=cookies)
+    assert me.status_code == 200 and me.json()["role"] == "guest"
+    page = httpx.get(base + "/", cookies=cookies, headers={"Accept": "text/html"})
+    assert page.status_code == 303 and page.headers["location"].startswith("/login")
 
 
 def test_watching_does_not_keep_a_session_alive():

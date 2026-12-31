@@ -142,9 +142,11 @@ export function connect() {
   on('state', data => { live.state = data.live ? 'live' : 'polling' })
   on('change', data => changed(data.topics))
   on('ping', () => {})
+  // Logged out, disabled, or no longer allowed to see this: where that leads
+  // is for the server to say, and it does when it is asked for the page
   on('logout', () => {
     disconnect()
-    checkLogin()
+    location.reload()
   })
   stream.onerror = () => {
     live.state = 'polling'
@@ -168,10 +170,16 @@ function reconnect() {
   retry = Math.min(retry * 2, RETRY_MAX)
 }
 
-// Is it the network, or are we logged out? A 401 here sends the browser to
-// the login page (static/js/util.js); anything else is worth retrying.
-function checkLogin() {
-  fetch(`${API_BASE}/auth/me`, { headers: { 'X-Background-Refresh': '1' } }).catch(() => {})
+// Is it the network, or are we no longer let in? A 401 here sends the browser
+// to the login page (static/js/util.js). An account that was turned into a
+// guest, or has to change its password, still gets an answer - but to nothing
+// else, so the page is asked for again. Anything else is worth retrying.
+async function checkLogin() {
+  try {
+    const response = await fetch(`${API_BASE}/auth/me`, { headers: { 'X-Background-Refresh': '1' } })
+    const me = response.ok ? await response.json() : null
+    if (me && (me.role === 'guest' || me.must_change_password)) location.reload()
+  } catch { /* the network: connect() tries again */ }
 }
 
 // Over HTTP/2, which is how it is deployed (deploy/nginx.conf), a stream

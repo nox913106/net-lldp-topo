@@ -143,7 +143,6 @@ class LiveHub:
         self._subscribers: Set[Subscriber] = set()
         self._task: Optional[asyncio.Task] = None
         self._unsubscribe = None
-        self._local_commits = 0
         # True while news from the database is actually arriving. A browser
         # is told when it is not, and goes back to asking on a timer.
         self.connected = False
@@ -271,7 +270,6 @@ class LiveHub:
     # -- SQLite ------------------------------------------------------------
 
     def _on_local_commit(self, topics: FrozenSet[str]) -> None:
-        self._local_commits += 1
         self.publish(topics)
 
     async def _watch_sqlite(self) -> None:
@@ -281,16 +279,18 @@ class LiveHub:
                 # one is kept
                 async with engine.connect() as conn:
                     self._set_connected(True)
-                    seen_version, seen_commits = None, self._local_commits
+                    seen_version = None
                     while True:
-                        commits = self._local_commits
                         version = (await conn.execute(text("PRAGMA data_version"))).scalar()
                         await conn.rollback()
-                        if (seen_version is not None and version != seen_version
-                                and commits == seen_commits):
-                            # Not one of ours, and SQLite does not say what
+                        if seen_version is not None and version != seen_version:
+                            # SQLite says neither what changed nor who did it:
+                            # our own commits, on their own connections, move
+                            # the counter too. Asking once too often costs a
+                            # developer nothing; taking the collector's commit
+                            # for one of ours leaves the page wrong.
                             self.publish(changes.ALL_TOPICS)
-                        seen_version, seen_commits = version, commits
+                        seen_version = version
                         await asyncio.sleep(SQLITE_POLL)
             except asyncio.CancelledError:
                 raise

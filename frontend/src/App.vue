@@ -3,9 +3,11 @@ import { watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import AppDialogs from './components/AppDialogs.vue'
 import AppHeader from './components/AppHeader.vue'
+import { API_BASE, apiRequest, quiet } from './core/api.js'
 import { dialog, openDialogs } from './core/dialogs.js'
 import { t } from './core/i18n.js'
-import { live } from './core/live.js'
+import { live, useLive } from './core/live.js'
+import { me } from './core/session.js'
 
 const route = useRoute()
 
@@ -13,6 +15,13 @@ watchEffect(() => {
   document.title = route.name && route.name !== 'topology'
     ? `${t(route.name === 'admin' ? 'backOffice' : route.name)} - mf-topomon`
     : 'mf-topomon'
+})
+
+// Somebody changed this account's role: what the pages offer depends on it
+useLive(['accounts'], async ctx => {
+  if (!ctx.background || !me.value) return
+  const now = await apiRequest(`${API_BASE}/auth/me`, quiet(ctx))
+  if (now.role !== me.value.role) location.reload()
 })
 
 // The server was upgraded. The map and the alert list hold nothing the
