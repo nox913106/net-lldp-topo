@@ -31,7 +31,7 @@ import logging
 import re
 import signal
 import threading
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, FrozenSet, Iterable, Optional, Set, Tuple
 
 from sqlalchemy import event, insert, select, update
@@ -39,6 +39,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import TextClause
 
+from app.core import runner
 from app.core.clock import utcnow
 from app.db import database
 from app.models.live import LiveTopic
@@ -72,7 +73,12 @@ NOT_ANNOUNCED: FrozenSet[str] = frozenset({"user_sessions", "device_addresses", 
 SETTINGS = "settings"
 
 # What only an administrator may read is only announced to administrators
-ADMIN_TOPICS: FrozenSet[str] = frozenset({"accounts", "audit", "system", "notify"})
+ADMIN_TOPICS: FrozenSet[str] = frozenset({"accounts", "audit", "system", "notify", "jobs"})
+
+# Not a table either: the jobs root runs (app/core/runner.py) are files. The
+# application may only read them, so nothing there calls touch(); the
+# directory says when something in it last changed.
+JOBS = "jobs"
 
 # Wait this long after the first change for the ones that come with it
 GATHER_SECONDS = 0.25
@@ -290,6 +296,9 @@ class Hub:
             rows = (await db.execute(
                 select(LiveTopic.topic, LiveTopic.seq, LiveTopic.changed_at))).all()
         topics = {row[0]: (int(row[1]), row[2]) for row in rows}
+        jobs = runner.changed_at()
+        if jobs is not None:
+            topics[JOBS] = (int(jobs * 1_000_000), datetime.fromtimestamp(jobs, timezone.utc))
         if topics != self.topics:
             self.topics = topics
             self._tell()

@@ -37,6 +37,7 @@ import app.main as main_module
 from app.core.clock import utcnow
 from app.core.device_type import guess_device_type
 from app.db.database import async_session_maker, init_db
+from app.core import sysconf
 from app.models.alert import Alert, AlertProfile
 from app.models.device import Device
 from app.models.group import DeviceGroup, DeviceGroupMember
@@ -64,36 +65,19 @@ def run(coro):
 
 def _calls_in(text):
     """
-    (METHOD, /api/v1/path/{}) for each call in a page: fetch()/apiRequest(),
-    and get()/ask()/send() of ui/src/base.js
+    (METHOD, /api/v1/path/{}) for each call in a page: get(), ask() and
+    send() of ui/src/base.js
     """
     calls = []
     for match in re.finditer(r"\b(get|ask|send)\(\s*(?:'([A-Z]+)',\s*)?(['`])(/[^'`]*)\3", text):
         name, method, _, path = match.groups()
+        # `…${query({ limit })}` is what comes behind the "?"
+        path = re.sub(r"\$\{query\(.*", "", path, flags=re.S)
         path = re.sub(r"\$\{[^}]*\}", "{}", path.split("?")[0]).rstrip("?")
         if name == "ask":
             given = re.match(r",\s*\{[^}]*method:\s*'([A-Z]+)'", text[match.end():match.end() + 200])
             method = given.group(1) if given else "GET"
         calls.append((method or "GET", "/api/v1" + path))
-    pattern = re.compile(
-        r"(?:fetch|apiRequest)\(\s*`\$\{(?:API_BASE|this\.apiBase)\}([^`]*)`"
-    )
-    for match in pattern.finditer(text):
-        path = match.group(1).split("?")[0]
-        path = re.sub(r"\$\{[^}]*\}", "{}", path)
-        # The options follow the URL: {method: 'PUT'} or apiJson('PUT', ...).
-        # Only as far as the end of the statement, so the next call's method
-        # is not picked up for this one.
-        tail = text[match.end():match.end() + 400].split(";")[0]
-        method = re.search(r"method:\s*'([A-Z]+)'|apiJson\('([A-Z]+)'", tail)
-        if method:
-            calls.append(((method.group(1) or method.group(2)), "/api/v1" + path))
-        elif re.search(r"\bmethod\b", tail):
-            # `method` is a variable: the page picks PUT or POST at run time
-            for verb in re.findall(r"'(PUT|POST)'", text[max(0, match.start() - 600):match.end() + 400]):
-                calls.append((verb, "/api/v1" + path))
-        else:
-            calls.append(("GET", "/api/v1" + path))
     return calls
 
 
@@ -102,6 +86,9 @@ def _routes():
     for path, item in main_module.app.openapi()["paths"].items():
         for method in item:
             routes.add((method.upper(), re.sub(r"\{[^}]*\}", "{}", path)))
+    # One route for every section, and the pages name the section
+    assert ("GET", "/api/v1/admin/settings/{}") in routes
+    routes |= {("GET", f"/api/v1/admin/settings/{name}") for name in sysconf.SECTIONS if name != "notifications"}
     return routes
 
 

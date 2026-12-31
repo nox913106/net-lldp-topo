@@ -286,6 +286,12 @@ def test_the_runner_is_root_only_for_whitelisted_jobs():
         assert f"            {kind})" in job, kind
 
 
+def test_what_a_reboot_interrupted_is_closed_before_the_next_job():
+    script = (ROOT / "scripts" / "mf-topomon.sh").read_text()
+    body = script[script.index("cmd_run_requests() {"):]
+    assert body.index("flock 9") < body.index("close_unfinished") < body.index("RUNNER_HELPER take")
+
+
 @pytest.mark.parametrize("unit", UNITS, ids=lambda p: p.name)
 def test_every_placeholder_in_a_unit_is_filled_in(unit):
     """A placeholder the installer does not know would be written out as-is"""

@@ -38,12 +38,13 @@ let leaving = false;
 function toLogin(next) {
   if (leaving) return;
   leaving = true;
-  location.href = '/login' + (next ? '?next=' + encodeURIComponent(location.pathname + location.search) : '');
+  location.href = '/login' + (next ? '?next=' + encodeURIComponent(location.pathname + location.search + location.hash) : '');
 }
 
 /** The answer itself, for a file; everything else uses get() and send().
+    stay: this is the login page, which does not go to itself.
     background: the page brings itself up to date - that does not count as somebody being at work (app/core/auth.py). */
-export async function ask(path, { method = 'GET', body, signal, background = false, headers = {} } = {}) {
+export async function ask(path, { method = 'GET', body, signal, background = false, stay = false, headers = {} } = {}) {
   const init = { method, signal, headers: { ...headers } };
   // The server refuses a change without this; another site cannot send it (app/core/security_middleware.py)
   if (method !== 'GET') init.headers['X-Requested-With'] = 'mf-topomon';
@@ -57,8 +58,8 @@ export async function ask(path, { method = 'GET', body, signal, background = fal
   if (answer.ok) return answer;
   const said = await answer.json().catch(() => ({}));
   // The session is over (timed out, ended elsewhere, taken back by an administrator): log in, and come back here
-  if (answer.status === 401 && !path.startsWith('/auth/login')) toLogin(true);
-  if (answer.status === 403 && ['password_change_required', 'not_granted'].includes(said.code)) toLogin(false);
+  if (answer.status === 401 && !stay) toLogin(true);
+  if (answer.status === 403 && !stay && ['password_change_required', 'not_granted'].includes(said.code)) toLogin(false);
   // nginx without the application behind it: that is no answer either
   if ([502, 503, 504].includes(answer.status) && !said.detail) throw new Unreachable(t('serverUnreachable'));
   const why = typeof said.detail === 'string' ? said.detail

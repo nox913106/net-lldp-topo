@@ -59,7 +59,7 @@ def test_every_table_is_either_announced_or_left_out_on_purpose():
     decided = set(live.TOPIC_OF_TABLE) | live.NOT_ANNOUNCED
     assert tables == decided, tables ^ decided
     assert not set(live.TOPIC_OF_TABLE) & live.NOT_ANNOUNCED
-    assert live.ADMIN_TOPICS <= set(live.TOPIC_OF_TABLE.values())
+    assert live.ADMIN_TOPICS <= set(live.TOPIC_OF_TABLE.values()) | {live.JOBS}
 
 
 def _noticed(work):

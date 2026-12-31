@@ -40,8 +40,9 @@ logger = logging.getLogger(__name__)
 PUBLIC_EXACT = {
     "/health", "/health/ready", "/login", "/favicon.ico",
     "/api/v1/auth/login", "/api/v1/auth/info",
-    "/static/login.html", "/static/js/login.js", "/static/js/i18n.js",
-    "/static/js/theme.js", "/static/js/util.js", "/static/js/i18n-admin.js",
+    "/static/login.html", "/static/js/i18n.js", "/static/js/i18n-admin.js", "/static/js/theme.js",
+    # The login page's own script, and what it shares with the other pages
+    "/static/app/login.js", "/static/app/shared.js", "/static/app/vue.js",
     "/static/css/style.css", "/static/css/theme-tactical.css",
 }
 PUBLIC_PREFIX = ("/static/vendor/fonts/",)
@@ -50,7 +51,7 @@ PUBLIC_PREFIX = ("/static/vendor/fonts/",)
 # login page itself calls once you are in
 SELF_SERVICE = {"/api/v1/auth/me", "/api/v1/auth/logout", "/api/v1/auth/password"}
 
-ADMIN_PREFIX = ("/api/v1/admin", "/admin", "/static/admin.html", "/static/js/admin.js")
+ADMIN_PREFIX = ("/api/v1/admin", "/admin", "/static/admin.html", "/static/app/admin.js")
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 PAGES = {"/", "/devices", "/alerts", "/groups", "/settings", "/admin", "/docs", "/redoc"}

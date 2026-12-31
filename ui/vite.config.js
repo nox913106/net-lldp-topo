@@ -43,7 +43,7 @@ export default defineConfig({
     reportCompressedSize: false,
     rolldownOptions: {
       // One entry for each page. Fixed names, because the pages in static/ name them; the server has the browser ask every time (app/main.py).
-      input: Object.fromEntries(['map', 'alerts', 'devices', 'groups', 'settings'].map(page => [page, join(root, `src/${page}/main.js`)])),
+      input: Object.fromEntries(['map', 'alerts', 'devices', 'groups', 'settings', 'admin', 'login'].map(page => [page, join(root, `src/${page}/main.js`)])),
       output: { minifyInternalExports: false, entryFileNames: '[name].js', chunkFileNames: '[name].js', codeSplitting: { groups: [{ name: 'vue', test: /node_modules/ }, { name: 'shared', test: /src/, minShareCount: 2 }] } },
     },
   },

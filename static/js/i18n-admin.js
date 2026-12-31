@@ -3,8 +3,8 @@
  *
  * One entry per key with the three languages side by side - [English,
  * 繁體中文, 简体中文] - so a key cannot be added in one language and forgotten
- * in the others (tests/test_admin.py checks every key used in admin.js and
- * session.js is here). Merged into i18n.translations on load.
+ * in the others (tests/test_static_assets.py checks that every key a page
+ * uses is here, and that no other is). Merged into i18n.translations on load.
  */
 (function () {
     const S = {
@@ -86,13 +86,58 @@
         passwordRules: ['At least 10 characters, not containing the username.', '至少 10 個字元，不能包含帳號名稱。', '至少 10 个字符，不能包含账号名称。'],
         passwordsDiffer: ['The two new passwords differ', '兩次輸入的新密碼不一樣', '两次输入的新密码不一样'],
         passwordChanged: ['Password changed', '密碼已變更', '密码已修改'],
-        continueBtn: ['Continue', '繼續', '继续'],
         needsSetup: ['No account has been created yet. On the server run: sudo mf-topomon password (Docker: sudo mf-topomon-docker password)',
             '還沒有建立任何帳號。請在主機執行：sudo mf-topomon password（Docker：sudo mf-topomon-docker password）',
             '还没有创建任何账号。请在主机执行：sudo mf-topomon password（Docker：sudo mf-topomon-docker password）'],
 
+        // Back office: what the Vue pages added
+        thisIsYou: ['You', '你', '你'],
+        unsavedChanges: ['There are unsaved changes.', '有尚未儲存的變更。', '有尚未保存的更改。'],
+        leaveUnsaved: ['There are unsaved changes on this page. Leave without saving them?', '這一頁有尚未儲存的變更，要放棄並離開嗎？', '这一页有尚未保存的更改，要放弃并离开吗？'],
+        leaveAnyway: ['Leave without saving', '放棄變更', '放弃更改'],
+        httpStatus: ['Result', '結果', '结果'],
+        gitRemote: ['Source', '程式來源', '程序来源'],
+        siHost: ['Host name', '主機名稱', '主机名'],
+        siCpu: ['Processor', '處理器', '处理器'],
+        siLoad: ['Load (1 / 5 / 15 min)', '負載（1／5／15 分鐘）', '负载（1／5／15 分钟）'],
+        siMemory: ['Memory', '記憶體', '内存'],
+        siSwap: ['Swap', '置換空間', '交换空间'],
+        siSystem: ['System', '系統', '系统'],
+        siKernel: ['Kernel', '核心', '内核'],
+        siArch: ['Architecture', '架構', '架构'],
+        siUptime: ['Running for', '已開機', '已开机'],
+        siTimezone: ['Time zone', '時區', '时区'],
+        siPython: ['Python version', 'Python 版本', 'Python 版本'],
+        siExecutable: ['Python program', 'Python 程式', 'Python 程序'],
+        siAppDir: ['Application directory', '程式目錄', '程序目录'],
+        siDataDir: ['Data directory', '資料目錄', '数据目录'],
+        siBackupDir: ['Backup directory', '備份目錄', '备份目录'],
+        siPid: ['Process ID', '行程編號', '进程编号'],
+        siUser: ['Runs as', '執行帳號', '运行账号'],
+        siRunner: ['Background runner', '背景執行器', '后台执行器'],
+        siRunnerReady: ['Ready', '可以使用', '可用'],
+        siRunnerAbsent: ['Not installed here', '這裡沒有安裝', '这里没有安装'],
+        siVersion: ['Version', '版本', '版本'],
+        siDevices: ['Devices', '設備筆數', '设备条数'],
+        siRawLinks: ['Links as reported', '原始連線筆數', '原始链路条数'],
+        siMergedLinks: ['Links on the map', '合併後連線筆數', '合并后链路条数'],
+        siAlerts: ['Alerts', '告警筆數', '告警条数'],
+        siUsers: ['Accounts', '帳號筆數', '账号条数'],
+        siAuditLog: ['Audit entries', '稽核紀錄筆數', '审计日志条数'],
+        siPath: ['Path', '路徑', '路径'],
+        siFree: ['Free', '剩餘', '剩余'],
+        siUsed: ['Used', '已用', '已用'],
+        siUnit: ['Service', '服務', '服务'],
+        siAtBoot: ['At boot', '開機啟動', '开机启动'],
+        siSince: ['Since', '啟動時間', '启动时间'],
+        siRestarts: ['Restarts', '重啟次數', '重启次数'],
+        siPackage: ['Package', '套件', '软件包'],
+        siLicence: ['Licence', '授權', '许可'],
+        diskApp: ['Application', '程式', '程序'],
+        diskData: ['Data', '資料', '数据'],
+        diskBackup: ['Backups', '備份', '备份'],
+
         // Back office: shell
-        adminTitle: ['Admin', '後台', '后台'],
         tabStatus: ['System status', '系統狀態', '系统状态'],
         tabUsers: ['Accounts', '帳號管理', '账号管理'],
         tabLdap: ['Directory login', 'AD 驗證', 'AD 验证'],
@@ -108,8 +153,6 @@
         confirm: ['Confirm', '確認', '确认'],
         none: ['None', '沒有', '没有'],
         never: ['Never', '從未', '从未'],
-        yes: ['Yes', '是', '是'],
-        no: ['No', '否', '否'],
         actions: ['Actions', '操作', '操作'],
         time: ['Time', '時間', '时间'],
         status: ['Status', '狀態', '状态'],

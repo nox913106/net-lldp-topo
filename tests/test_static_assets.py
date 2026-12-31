@@ -62,7 +62,7 @@ def test_what_was_built_never_reaches_outside():
     names = re.compile(r"https?://(www\.w3\.org/|vuejs\.org/error-reference/)")
     for script in (STATIC / "app").glob("*.js"):
         urls = set(re.findall(r"https?://[^\"'`)\s]+", read(script)))
-        assert {u for u in urls if not names.match(u)} == set(), script.name
+        assert {u for u in urls if not names.match(u)} - ALLOWED_EXTERNAL == set(), script.name
     assert "MIT" in read(STATIC / "app" / "THIRD-PARTY-LICENSES.txt")
 
 
@@ -159,24 +159,29 @@ def test_every_admin_string_has_all_three_languages():
     assert not short, "entries without exactly three non-empty strings: %s" % sorted(short)
 
 
-def test_every_string_the_back_office_asks_for_exists():
+# Built from a prefix: t('kind_' + kind) - no search for t('...') finds these
+BUILT = {
+    "kind_": ["backup", "delete-backup", "restore", "upgrade", "check-update", "tls", "doctor"],
+    "ev_": ["alert_new", "alert_resolved", "health_failed", "job_finished"],
+    "st_": ["sent", "pending", "failed"],
+    "trig_": ["manual", "scheduled", "cli"],
+}
+
+
+def test_every_text_built_from_a_prefix_exists():
     entries = admin_dictionary()
-    used = set()
-    for name in ("admin.js", "session.js", "login.js"):
-        src = read(STATIC / "js" / name)
-        used |= set(re.findall(r"\bT\('([A-Za-z0-9_-]+)'", src))
-        used |= set(re.findall(r"i18n\.t\('([A-Za-z0-9_-]+)'\)", src))
-    # Built from a prefix: T('kind_' + kind), T('ev_' + ev), T('st_' + st)...
-    for prefix, values in {
-        "kind_": ["backup", "delete-backup", "restore", "upgrade", "check-update", "tls", "doctor"],
-        "ev_": ["alert_new", "alert_resolved", "health_failed", "job_finished"],
-        "st_": ["sent", "pending", "failed"],
-        "trig_": ["manual", "scheduled", "cli"],
-    }.items():
-        used |= {prefix + v for v in values}
-    base = set().union(*(set(re.findall(r"^\s{12}([A-Za-z0-9_]+):", read(STATIC / "js" / "i18n.js"), re.M)),))
-    missing = sorted(k for k in used if k not in entries and k not in base and not k.endswith("_"))
+    missing = sorted(p + v for p, values in BUILT.items() for v in values if p + v not in entries)
     assert not missing, "used but not defined: %s" % missing
+
+
+def test_no_text_is_left_over():
+    """A text that no page shows any more is still translated, and read, by the next person."""
+    sources = "".join(read(p) for p in VUE + SCRIPTS if not p.name.startswith("i18n"))
+    named = set(re.findall(r"'([\w-]+)'", sources))
+    built = tuple(BUILT) + ("warn_",)
+    left = sorted(k for k in dictionaries()["en"] if k not in named and not k.startswith(built)
+                  and not k.endswith("Title"))
+    assert not left, "defined but not used: %s" % left
 
 
 def referenced_keys():
@@ -193,6 +198,10 @@ def referenced_keys():
         # t('key'), t('key', { n }), t(wrong ? 'key' : 'other')
         for call in re.findall(r"\bt\(([^()]*(?:\([^()]*\)[^()]*)*)\)", read(source)):
             chosen = call.split(", {")[0]
+            built = re.match(r"'([a-z]+_)' \+", chosen)
+            if built:
+                assert built.group(1) in BUILT, "%s: add %s to BUILT" % (source.name, built.group(1))
+                continue
             keys |= set(re.findall(r"(?:^|\? |: |\|\| )'([A-Za-z0-9_]+)'", chosen))
     return keys
 

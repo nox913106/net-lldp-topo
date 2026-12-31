@@ -21,6 +21,7 @@ directory on sys.path, nothing from the environment.
   take <request-dir> <uid> <stage-dir>    print the oldest request as JSON
   write-json <path>                        stdin JSON -> path, atomically
   merge-json <path>                        merge stdin JSON into path
+  unfinished <jobs-dir>                    ids of the jobs that never ended
   tls-info <cert.pem>                      certificate facts as JSON
   git-info <checkout> [<since-ref>]        version facts as JSON
 """
@@ -193,6 +194,22 @@ def merge_json(path: str, data: dict) -> None:
     write_json(path, current)
 
 
+def unfinished(jobs_dir: str) -> list:
+    """Jobs still marked queued or running. Asked before the first job is taken, when none can be."""
+    out = []
+    for name in sorted(os.listdir(jobs_dir)):
+        if not REQ_NAME.match(name):
+            continue
+        try:
+            with open(os.path.join(jobs_dir, name), encoding="utf-8") as fh:
+                state = json.load(fh).get("state")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if state in ("queued", "running"):
+            out.append(name[:-len(".json")])
+    return out
+
+
 def _openssl(*args: str) -> str:
     return subprocess.run(["openssl", *args], capture_output=True, text=True, timeout=15).stdout
 
@@ -264,6 +281,9 @@ def main(argv) -> int:
         return 0
     if cmd == "merge-json" and len(argv) == 3:
         merge_json(argv[2], json.load(sys.stdin))
+        return 0
+    if cmd == "unfinished" and len(argv) == 3:
+        print("\n".join(unfinished(argv[2])))
         return 0
     if cmd == "tls-info" and len(argv) == 3:
         print(json.dumps(tls_info(argv[2]), ensure_ascii=False))

@@ -32,8 +32,8 @@
 .section-content { padding: 1.25rem; }
 .section-content hr { border: none; border-top: 1px solid var(--t-grid); margin: 1.5rem 0; }
 
-.settings-container fieldset { border: none; margin: 0; padding: 0; min-width: 0; }
-.settings-container .btn-secondary { padding: 0.5rem 1rem; cursor: pointer; }
+.settings-section fieldset { border: none; margin: 0; padding: 0; min-width: 0; }
+.settings-section .btn-secondary { padding: 0.5rem 1rem; cursor: pointer; }
 .form-help { margin: 0.25rem 0 0; font-size: 0.75rem; line-height: 1.5; color: var(--t-ink-2); }
 .form-grid label > .form-help { margin: 0; }
 .form-grid .mono { font-family: var(--t-mono); }

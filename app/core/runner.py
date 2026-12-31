@@ -28,6 +28,10 @@ KINDS = ("backup", "delete-backup", "restore", "upgrade", "check-update", "tls",
 BACKUP_NAME = re.compile(r"^mf-topomon-\d{8}-\d{6}\.sql\.gz$")
 JOB_ID = re.compile(r"^\d{8}-\d{6}-[a-f0-9]{8}$")
 
+# systemd ends a job after half an hour (TimeoutStartSec of the runner's unit)
+LONGEST_JOB_SECONDS = 30 * 60 + 120
+INTERRUPTED = "工作沒有做完就中斷了（主機重開機，或背景執行器被停止）。請再執行一次。"
+
 
 class RunnerUnavailable(Exception):
     pass
@@ -97,6 +101,31 @@ def submit(kind: str, by: str, args: Optional[Dict[str, Any]] = None,
     return job_id
 
 
+def _booted_at() -> float:
+    return time.time() - time.clock_gettime(time.CLOCK_BOOTTIME)
+
+
+def _settled(data: dict) -> dict:
+    """
+    A job that says it is running, but cannot be.
+
+    The runner writes "running" when it begins and the outcome when it is
+    through. A reboot in between left it running for ever, and every backup
+    and upgrade after it was refused because "another job is running". The
+    runner corrects the file the next time it is started (close_unfinished
+    in scripts/mf-topomon.sh) - which it never was, as nothing could be asked.
+    """
+    if data.get("state") not in ("queued", "running"):
+        return data
+    try:
+        began = datetime.fromisoformat(data.get("started_at") or data.get("requested_at") or "").timestamp()
+    except (TypeError, ValueError):
+        return data
+    if began >= _booted_at() and time.time() - began < LONGEST_JOB_SECONDS:
+        return data
+    return {**data, "state": "failed", "summary": INTERRUPTED}
+
+
 def pending() -> List[dict]:
     qd = request_dir()
     out = []
@@ -121,6 +150,7 @@ def job(job_id: str) -> Optional[dict]:
             if p.get("id") == job_id:
                 return p
         return None
+    data = _settled(data)
     log = rd / "jobs" / f"{job_id}.log"
     try:
         with open(log, encoding="utf-8", errors="replace") as fh:
@@ -139,7 +169,7 @@ def jobs(limit: int = 50, kind: Optional[str] = None) -> List[dict]:
         for p in files[: limit * 3]:
             data = _read_json(p)
             if data:
-                out.append(data)
+                out.append(_settled(data))
     if kind:
         out = [j for j in out if j.get("kind") == kind]
     out.sort(key=lambda j: j.get("id", ""), reverse=True)
@@ -152,6 +182,19 @@ def busy() -> Optional[dict]:
         if j.get("state") in ("queued", "running"):
             return j
     return None
+
+
+def changed_at() -> Optional[float]:
+    """When a job was last asked for, taken or finished: every file in these two directories is put there by a rename"""
+    rd, qd = runner_dir(), request_dir()
+    seen = []
+    for path in (qd, rd / "jobs" if rd else None):
+        try:
+            if path is not None:
+                seen.append(path.stat().st_mtime)
+        except OSError:
+            pass
+    return max(seen, default=None)
 
 
 def status_file(name: str) -> Optional[dict]:

@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -93,16 +94,16 @@ def test_only_the_login_page_and_the_probes_are_public():
             return {p: (await c.get(p, headers={"Accept": "text/html"} if not (
                         p.startswith("/api/") or p.startswith("/static/")) else {})).status_code
                     for p in ("/", "/devices", "/admin", "/docs", "/api/v1/devices",
-                              "/api/v1/admin/users", "/static/app/map.js",
+                              "/api/v1/admin/users", "/static/app/map.js", "/static/app/admin.js",
                               "/login", "/health", "/health/ready", "/api/v1/auth/info",
-                              "/static/js/login.js", "/static/css/theme-tactical.css")}
+                              "/static/app/login.js", "/static/css/theme-tactical.css")}
     codes = run(check())
     for page in ("/", "/devices", "/admin", "/docs"):
         assert codes[page] == 303, page
-    for api in ("/api/v1/devices", "/api/v1/admin/users", "/static/app/map.js"):
+    for api in ("/api/v1/devices", "/api/v1/admin/users", "/static/app/map.js", "/static/app/admin.js"):
         assert codes[api] == 401, api
     for public in ("/login", "/health", "/health/ready", "/api/v1/auth/info",
-                   "/static/js/login.js", "/static/css/theme-tactical.css"):
+                   "/static/app/login.js", "/static/css/theme-tactical.css"):
         assert codes[public] == 200, public
 
 
@@ -479,6 +480,68 @@ def test_the_application_side_queues_and_reads_jobs(tmp_path, monkeypatch):
     (tmp_path / "data" / "requests" / f"{job_id}.json").unlink()
     assert runner.job(job_id)["log"] == "all good"
     assert runner.busy() is None
+
+
+def test_a_job_that_a_reboot_ended_does_not_block_the_next_one(tmp_path, monkeypatch):
+    """It said "running" for ever, and every backup and upgrade after it was refused"""
+    from app.config import get_settings
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_data_dir", str(tmp_path / "data"))
+    monkeypatch.setattr(settings, "app_runner_dir", str(tmp_path / "runner"))
+    jobs = tmp_path / "runner" / "jobs"
+    jobs.mkdir(parents=True)
+    now = datetime.now().astimezone()
+    monkeypatch.setattr(runner, "_booted_at", lambda: (now - timedelta(minutes=10)).timestamp())
+
+    def write(job_id, state, minutes_ago):
+        (jobs / f"{job_id}.json").write_text(json.dumps({
+            "id": job_id, "kind": "backup", "state": state, "requested_at": now.isoformat(),
+            "started_at": (now - timedelta(minutes=minutes_ago)).isoformat(timespec="seconds")}))
+
+    write("20261119-120000-0123abcd", "running", 11)        # before the machine started
+    assert runner.busy() is None
+    seen = runner.job("20261119-120000-0123abcd")
+    assert seen["state"] == "failed" and "中斷" in seen["summary"]
+    write("20261119-120000-0123abcd", "running", 9)         # since
+    assert runner.busy()["id"] == "20261119-120000-0123abcd"
+    monkeypatch.setattr(runner, "_booted_at", lambda: 0.0)
+    write("20261119-120000-0123abcd", "running", 45)        # longer than systemd lets it
+    assert runner.busy() is None
+    write("20261119-120000-0123abcd", "ok", 45)
+    assert runner.jobs()[0]["state"] == "ok"
+
+
+def test_the_runner_finds_the_jobs_that_never_ended(tmp_path):
+    for n, state in enumerate(("ok", "running", "failed", "queued")):
+        (tmp_path / f"20261119-12000{n}-0123abcd.json").write_text(json.dumps({"state": state}))
+    (tmp_path / "20261119-120009-0123abcd.json").write_text("half a fi")
+    (tmp_path / "note.json").write_text('{"state": "running"}')
+    assert _helper("unfinished", str(tmp_path)).stdout.split() == ["20261119-120001-0123abcd", "20261119-120003-0123abcd"]
+
+
+def test_a_page_hears_about_a_job_when_its_file_changes(tmp_path, monkeypatch):
+    from app.config import get_settings
+    from app.core import live
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_data_dir", str(tmp_path / "data"))
+    monkeypatch.setattr(settings, "app_runner_dir", str(tmp_path / "runner"))
+    assert runner.changed_at() is None
+    (tmp_path / "data").mkdir()
+    (tmp_path / "runner" / "jobs").mkdir(parents=True)
+
+    async def seen():
+        await live.hub.refresh()
+        return live.hub.topics[live.JOBS][0]
+
+    before = run(seen())
+    time.sleep(0.02)
+    job_id = runner.submit("doctor", by="alice")
+    asked = run(seen())
+    time.sleep(0.02)
+    subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "runner_helper.py"), "merge-json",
+                    str(tmp_path / "runner" / "jobs" / f"{job_id}.json")], input='{"state": "running"}', text=True, check=True)
+    assert before < asked < run(seen())
+    assert live.JOBS in live.ADMIN_TOPICS
 
 
 def test_without_a_runner_the_back_office_says_so():

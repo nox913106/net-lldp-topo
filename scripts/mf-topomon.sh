@@ -1363,12 +1363,27 @@ apply_tls() {
     info "HTTPS 憑證已更新"
 }
 
+# 上次沒做完的工作（重開機、執行器被停止、逾時）：狀態檔還寫著「執行中」。
+# 同一時間只有一個執行器，所以現在還沒開始做第一件事，寫著執行中的就一定是中斷的
+close_unfinished() {
+    local id
+    RUNNER_HELPER unfinished "$RUNNER_DIR/jobs" | while IFS= read -r id; do
+        [[ "$id" =~ ^[0-9]{8}-[0-9]{6}-[a-f0-9]{8}$ ]] || continue
+        warn "工作 $id 沒有做完就中斷了"
+        job_status "$id" "{\"state\": \"failed\", \"finished_at\": \"$(date -Is)\", \"summary\": $(json_str "工作沒有做完就中斷了（主機重開機，或背景執行器被停止）。請再執行一次。")}"
+    done
+}
+
 cmd_run_requests() {
     require_root run-requests
     require_installed
     local uid
     uid="$(id -u "$RUN_USER")"
     install -d -m 750 -o root -g "$RUN_USER" "$RUNNER_DIR" "$RUNNER_DIR/jobs"
+    # 手動執行與 systemd 啟動的撞在一起時，後來的等前面的做完
+    exec 9> "$RUNNER_DIR/.lock"
+    flock 9
+    close_unfinished
     printf '{"last_run": "%s"}' "$(date -Is)" | RUNNER_HELPER merge-json "$RUNNER_DIR/runner.json"
     chown "root:$RUN_USER" "$RUNNER_DIR/runner.json"
     chmod 640 "$RUNNER_DIR/runner.json"

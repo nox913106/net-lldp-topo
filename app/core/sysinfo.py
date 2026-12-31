@@ -159,11 +159,11 @@ async def collect(db: AsyncSession) -> Dict[str, Any]:
     database["rows"] = counts
 
     disks = []
-    for label, path in (("程式", str(ROOT)), ("資料", env.app_data_dir), ("備份", env.app_backup_dir)):
+    for key, label, path in (("app", "程式", str(ROOT)), ("data", "資料", env.app_data_dir), ("backup", "備份", env.app_backup_dir)):
         if path:
             u = runner.disk_usage(Path(path))
             if u:
-                disks.append({"label": label, **u})
+                disks.append({"key": key, "label": label, **u})
 
     pkgs = _packages()
     version = runner.status_file("version.json")
