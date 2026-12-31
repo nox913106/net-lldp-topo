@@ -23,9 +23,13 @@ Environment=PYTHONDONTWRITEBYTECODE=1
 # 管理員時建一個。升級若是由舊版的 mf-topomon 執行的（它不知道有這一步），
 # 這裡就是讓舊密碼照樣登得進去的地方。失敗不擋啟動（-），doctor 會指出來。
 ExecStartPre=-+/bin/bash @DIR@/scripts/mf-topomon.sh app-prestart
-ExecStart=@DIR@/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port @APP_PORT@ --proxy-headers --forwarded-allow-ips=127.0.0.1
+# --timeout-graceful-shutdown：每個開著的頁面都有一條不會自己結束的即時連線
+# （/api/v1/events）。應用程式收到 SIGTERM 會先收掉它們（app/core/live.py），
+# 這個上限是萬一沒收乾淨時的保險，免得重啟與升級卡在那裡等。
+ExecStart=@DIR@/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port @APP_PORT@ --proxy-headers --forwarded-allow-ips=127.0.0.1 --timeout-graceful-shutdown 10
 Restart=always
 RestartSec=5
+TimeoutStopSec=30
 
 # 這個行程只需要讀程式、連資料庫、寫一個設定檔
 NoNewPrivileges=true

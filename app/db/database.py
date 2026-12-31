@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sess
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.schema import CreateIndex
 from app.config import get_settings
+from app.db.changes import TrackedSession
 
 logger = logging.getLogger(__name__)
 
@@ -34,10 +35,12 @@ else:
         max_overflow=20
     )
 
-# Session factory
+# Session factory. TrackedSession is what tells the browsers that something
+# changed: see app/db/changes.py.
 async_session_maker = async_sessionmaker(
     engine,
     class_=AsyncSession,
+    sync_session_class=TrackedSession,
     expire_on_commit=False
 )
 

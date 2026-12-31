@@ -14,10 +14,10 @@ from app.config import get_settings, log_level
 from app.db.database import engine, init_db
 from app.api import (
     admin_accounts, admin_ops, alerts, auth as auth_api, collector, devices, discovery,
-    groups, profiles, settings, snmp, topology
+    events, groups, profiles, settings, snmp, topology
 )
 from app.core.security_middleware import SecurityMiddleware
-from app.core import maintenance
+from app.core import live, maintenance
 from app.core.discovery_scheduler import stop_discovery_scheduler
 from app.api.settings import apply_discovery, load_settings as load_app_settings
 
@@ -52,9 +52,14 @@ async def lifespan(app: FastAPI):
     # Notifications, scheduled backups and health checks, daily purges
     maintenance.start()
 
+    # Tell open pages when something changes
+    live.hub.start()
+    live.hub.close_on_sigterm()
+
     yield
     
     # Shutdown
+    await live.hub.stop()
     await maintenance.stop()
     stop_discovery_scheduler()
     logger.info(f"Shutting down {settings_config.app_name}...")
@@ -107,6 +112,7 @@ app.include_router(discovery.router, prefix="/api/v1/discovery", tags=["Discover
 app.include_router(snmp.router, prefix="/api/v1/snmp", tags=["SNMP Testing"])
 app.include_router(settings.router, prefix="/api/v1/settings", tags=["Settings"])
 app.include_router(collector.router, prefix="/api/v1/collector", tags=["Collector"])
+app.include_router(events.router, prefix="/api/v1/events", tags=["Live"])
 
 # Mount static files
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

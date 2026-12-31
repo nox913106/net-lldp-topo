@@ -38,6 +38,7 @@ from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 from sqlalchemy import JSON, bindparam, literal_column, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.db.changes import mark
 from app.db.database import async_session_maker, engine
 from app.models.collector import CollectorLease
 from app.core.clock import utcnow
@@ -188,6 +189,12 @@ class Lease:
                         taken = True
                     else:
                         taken = await self._renew_or_steal(db, clock)
+                # text() statements, which the session cannot attribute to a
+                # table by itself (app/db/changes.py). Only the collectors'
+                # own rows: "app-maintenance" is renewed every 15 s and is on
+                # no page.
+                if self.name == FLEET_LEASE or self.name.startswith(MEMBER_PREFIX):
+                    mark(db, "collector")
                 await db.commit()
         except SQLAlchemyError as e:
             logger.error(f"Lease {self.name}: {e}")

@@ -153,7 +153,13 @@ class SecurityMiddleware:
         if token:
             try:
                 async with async_session_maker() as db:
-                    principal = await session_principal(db, token)
+                    # A page that refreshes itself because the database
+                    # changed is not its user doing something, so it does not
+                    # postpone the idle logout. The map and the alert list
+                    # leave the header out: those are what a wall display
+                    # shows, and it is meant to stay logged in.
+                    principal = await session_principal(
+                        db, token, touch=not _header(scope, b"x-background-refresh"))
             except Exception:
                 logger.exception("Session lookup failed")
                 return await _respond(send, 503, {"detail": "資料庫暫時無法使用"})

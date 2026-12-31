@@ -49,9 +49,13 @@ services:
     #
     # 沒有 --reload：那是開發用的，它會多一個監看行程，而且改到一半的檔案會
     # 讓它在半路重啟。要更新程式碼用 `mf-topomon-docker update`。
+    #
+    # --timeout-graceful-shutdown：每個開著的頁面都有一條不會自己結束的即時連線，
+    # 見 deploy/systemd/mf-topomon-app.service。
     command: >-
       uvicorn app.main:app --host 0.0.0.0 --port 8080
       --proxy-headers --forwarded-allow-ips=*
+      --timeout-graceful-shutdown 8
     healthcheck:
       # python 一定在這個映像裡，所以不必為了健康檢查裝 curl
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]

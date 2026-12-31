@@ -7,6 +7,7 @@ import logging
 from fastapi import APIRouter, HTTPException
 
 from app.config import get_settings
+from app.core import live
 from app.core.app_settings import (
     SNMPSettings, load_settings, save_settings
 )
@@ -51,6 +52,8 @@ async def save_snmp_settings(settings_data: SNMPSettings):
         raise HTTPException(status_code=500, detail=f"Could not write settings: {exc}")
 
     await apply_discovery(settings_data)
+    # settings.json is not a table, so no commit announces it
+    live.hub.publish({"settings"})
     return {"success": True, "message": "Settings saved", "settings": settings_data}
 
 
