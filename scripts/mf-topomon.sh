@@ -455,6 +455,9 @@ install_units() {
     systemctl enable "$APP_UNIT" "$COLLECTOR_UNIT" >/dev/null 2>&1 || true
     # 由 path 單元觸發，不 enable 那個 service 本身
     systemctl enable --now "$RUNNER_PATH_UNIT" >/dev/null 2>&1 || true
+    # 之前中斷的工作現在就收掉，不必等到下一個工作。網頁上的升級走到這裡時它正在
+    # 執行，這一行就不做任何事
+    systemctl start --no-block "$RUNNER_UNIT" >/dev/null 2>&1 || true
 }
 
 # nginx 的版本，例如 "1.24.0" -> 1 24 0
@@ -1374,6 +1377,16 @@ close_unfinished() {
     done
 }
 
+# 背景執行器停下來之後由 systemd 執行（ExecStopPost）。鎖被別人拿著，表示有另一個
+# 還在工作（例如有人手動執行 run-requests），那就不是中斷
+cmd_close_unfinished() {
+    require_root close-unfinished
+    [[ -d "$RUNNER_DIR/jobs" ]] || return 0
+    exec 9> "$RUNNER_DIR/.lock"
+    flock -n 9 || return 0
+    close_unfinished
+}
+
 cmd_run_requests() {
     require_root run-requests
     require_installed
@@ -1472,6 +1485,7 @@ main() {
         version)    cmd_version "$@" ;;
         uninstall)  cmd_uninstall "$@" ;;
         run-requests) cmd_run_requests "$@" ;;
+        close-unfinished) cmd_close_unfinished "$@" ;;
         app-prestart) cmd_app_prestart "$@" ;;
         # 不在說明裡：印出 install 會寫進 nginx 的那一份站台設定，不安裝它。
         # 測試用它確認「被測試的設定檔」與「裝上去的設定檔」是同一份。

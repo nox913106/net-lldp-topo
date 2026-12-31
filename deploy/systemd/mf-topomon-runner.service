@@ -1,4 +1,5 @@
-# 以 root 執行後台要求的工作。由 mf-topomon-runner.path 啟動，不需要 enable。
+# 以 root 執行後台要求的工作。由 mf-topomon-runner.path 啟動，不需要 enable；
+# 開機時也會跑一次，把關機前沒做完的工作收掉。
 #
 # 這是範本，見 mf-topomon-app.service 開頭的說明。
 [Unit]
@@ -11,5 +12,8 @@ Type=oneshot
 # 與在主機上打 `sudo mf-topomon <指令>` 是同一段程式，只是參數來自請求檔，
 # 而且每一個參數都先被驗證過（scripts/runner_helper.py）
 ExecStart=/bin/bash @DIR@/scripts/mf-topomon.sh run-requests
+# 不管是怎麼停的（被停止、逾時、被系統砍掉）：沒做完的工作標成失敗。留著「執行中」
+# 的話，後台會一直擋住之後的備份與升級
+ExecStopPost=/bin/bash @DIR@/scripts/mf-topomon.sh close-unfinished
 # 升級要拉程式、裝套件、重啟、健康檢查，最壞情況會回滾，給它足夠的時間
 TimeoutStartSec=1800

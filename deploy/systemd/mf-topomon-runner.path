@@ -9,6 +9,8 @@
 [Unit]
 Description=mf-topomon: run jobs requested from the back office
 Documentation=https://github.com/nox913106/net-lldp-topo
+# 開機時跑一次，見 mf-topomon-runner.service
+Wants=mf-topomon-runner.service
 
 [Path]
 PathExistsGlob=@DATA_DIR@/requests/*.json

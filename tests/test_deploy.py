@@ -292,6 +292,22 @@ def test_what_a_reboot_interrupted_is_closed_before_the_next_job():
     assert body.index("flock 9") < body.index("close_unfinished") < body.index("RUNNER_HELPER take")
 
 
+def test_what_was_interrupted_is_closed_without_waiting_for_a_next_job():
+    """
+    The back office refuses a second job while one is running, so waiting for
+    the next one would be waiting for ever. Asking when the machine was
+    started is not enough: a container (Proxmox LXC) is told when its host
+    was, and a runner that was only stopped leaves no reboot behind.
+    """
+    units = ROOT / "deploy" / "systemd"
+    assert "ExecStopPost=/bin/bash @DIR@/scripts/mf-topomon.sh close-unfinished" in (units / "mf-topomon-runner.service").read_text()
+    assert "Wants=mf-topomon-runner.service" in (units / "mf-topomon-runner.path").read_text()      # once, at every start
+    script = NATIVE.read_text()
+    assert "close-unfinished) cmd_close_unfinished" in script
+    body = script[script.index("cmd_close_unfinished() {"):script.index("cmd_run_requests() {")]
+    assert body.index("flock -n 9 || return 0") < body.rindex("close_unfinished")       # someone is at work: leave it
+
+
 @pytest.mark.parametrize("unit", UNITS, ids=lambda p: p.name)
 def test_every_placeholder_in_a_unit_is_filled_in(unit):
     """A placeholder the installer does not know would be written out as-is"""
