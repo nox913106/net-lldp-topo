@@ -68,8 +68,16 @@ def _aware(value):
     return value
 
 
-async def session_principal(db: AsyncSession, token: str) -> Optional[Principal]:
-    """The user behind a session cookie, refreshing its idle timer."""
+async def session_alive(db: AsyncSession, token: str) -> Optional[Principal]:
+    """The user behind a session cookie, without counting as activity."""
+    return await session_principal(db, token, active=False)
+
+
+async def session_principal(db: AsyncSession, token: str, active: bool = True) -> Optional[Principal]:
+    """
+    The user behind a session cookie, refreshing its idle timer - unless
+    nobody asked: a page that refreshes itself is not somebody at work.
+    """
     if not token:
         return None
     row = (await db.execute(
@@ -91,7 +99,7 @@ async def session_principal(db: AsyncSession, token: str) -> Optional[Principal]
         return None
     # Written at most once a minute: a page that polls every few seconds
     # should not turn every poll into a write.
-    if now - last > timedelta(seconds=60):
+    if active and now - last > timedelta(seconds=60):
         sess.last_seen_at = now
         await db.commit()
     return Principal(

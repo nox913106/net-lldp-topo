@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.config import get_settings, log_level
+from app.core import live
 from app.db.database import async_session_maker, init_db
 from app.core.snmp_collector import SNMPCollector, InterfaceStats
 from app.core.snmp_pool import CollectorPool
@@ -969,6 +970,9 @@ async def main():
     await asyncio.sleep(5)
     await _prepare_database()
 
+    # What this process writes appears on the open pages at once
+    await live.start_announcing()
+
     trap_receiver = None
     if settings.collector_trap_enabled:
         trap_receiver = TrapReceiver(
@@ -1070,6 +1074,7 @@ async def main():
         await heartbeat.release()
         await inventory_pool.aclose()
         await fast_pool.aclose()
+        await live.stop_announcing()
 
 
 if __name__ == "__main__":

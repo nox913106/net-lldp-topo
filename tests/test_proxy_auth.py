@@ -358,5 +358,27 @@ def test_the_config_under_test_is_the_one_that_ships(proxy):
     assert "proxy_set_header X-Forwarded-Proto $scheme;" in text
 
 
+# -- the live updates ----------------------------------------------------------
+
+def test_the_proxy_passes_live_updates_on_at_once(proxy):
+    """
+    A proxy that buffers holds a stream back until it has some kilobytes: the
+    page would be connected and hear nothing (app/api/live.py).
+    """
+    _, https = proxy
+    jar = http.cookiejar.CookieJar()
+    assert login(https, jar)[0] == 200
+    base = f"https://127.0.0.1:{https}/api/v1"
+    with _opener(jar).open(base + "/live", timeout=8) as stream:
+        lines = iter(stream.readline, b"")
+        assert any(line.startswith(b"event: hello") for line in lines)
+        next(lines)     # its data
+        started = time.monotonic()
+        status, _, body = call(base + "/groups", "POST", {"name": "live"}, CSRF, jar)
+        assert status < 300, body
+        assert any(line.startswith(b"data: ") and b'"groups"' in line for line in lines)
+        assert time.monotonic() - started < 4
+
+
 if __name__ == "__main__":  # pragma: no cover - convenience
     sys.exit(pytest.main([__file__, "-v"]))

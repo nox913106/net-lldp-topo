@@ -153,7 +153,10 @@ class SecurityMiddleware:
         if token:
             try:
                 async with async_session_maker() as db:
-                    principal = await session_principal(db, token)
+                    # A back office page that brings itself up to date must
+                    # not keep a forgotten browser logged in (ui/src/live.js)
+                    principal = await session_principal(
+                        db, token, active=not _header(scope, b"x-background"))
             except Exception:
                 logger.exception("Session lookup failed")
                 return await _respond(send, 503, {"detail": "資料庫暫時無法使用"})

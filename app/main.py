@@ -14,10 +14,10 @@ from app.config import get_settings, log_level
 from app.db.database import engine, init_db
 from app.api import (
     admin_accounts, admin_ops, alerts, auth as auth_api, collector, devices, discovery,
-    groups, profiles, settings, snmp, topology
+    groups, live as live_api, profiles, settings, snmp, topology
 )
 from app.core.security_middleware import SecurityMiddleware
-from app.core import maintenance
+from app.core import live, maintenance
 from app.core.discovery_scheduler import stop_discovery_scheduler
 from app.api.settings import apply_discovery, load_settings as load_app_settings
 
@@ -42,6 +42,12 @@ async def lifespan(app: FastAPI):
     logger.info(f"Starting {settings_config.app_name}...")
     await init_db()
     logger.info("Database initialized")
+
+    # Tell the open pages what changes. The leases this process renews itself
+    # (app/core/maintenance.py, every 15 s) say nothing about the collector.
+    await live.start_announcing(ignore={"collector"})
+    await live.hub.start()
+    live.end_streams_on_shutdown()
     
     # The subnet sweep, if the saved settings ask for one
     app_settings = load_app_settings()
@@ -57,6 +63,8 @@ async def lifespan(app: FastAPI):
     # Shutdown
     await maintenance.stop()
     stop_discovery_scheduler()
+    await live.hub.stop()
+    await live.stop_announcing()
     logger.info(f"Shutting down {settings_config.app_name}...")
 
 
@@ -107,6 +115,7 @@ app.include_router(discovery.router, prefix="/api/v1/discovery", tags=["Discover
 app.include_router(snmp.router, prefix="/api/v1/snmp", tags=["SNMP Testing"])
 app.include_router(settings.router, prefix="/api/v1/settings", tags=["Settings"])
 app.include_router(collector.router, prefix="/api/v1/collector", tags=["Collector"])
+app.include_router(live_api.router, prefix="/api/v1/live", tags=["Live"])
 
 # Mount static files
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

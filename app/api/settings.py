@@ -7,6 +7,7 @@ import logging
 from fastapi import APIRouter, HTTPException
 
 from app.config import get_settings
+from app.core import live
 from app.core.app_settings import (
     SNMPSettings, load_settings, save_settings
 )
@@ -50,6 +51,7 @@ async def save_snmp_settings(settings_data: SNMPSettings):
         logger.error("Saving settings failed: %s", exc)
         raise HTTPException(status_code=500, detail=f"Could not write settings: {exc}")
 
+    live.touch(live.SETTINGS)
     await apply_discovery(settings_data)
     return {"success": True, "message": "Settings saved", "settings": settings_data}
 
