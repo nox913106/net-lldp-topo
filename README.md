@@ -13,6 +13,7 @@ LLDP/CDP Topology Monitor - 網路拓撲監控系統
 - 🔍 **自動發現**：透過 LLDP/CDP 自動探索網路設備
 - 🗺️ **拓撲視覺化**：乾淨的網路拓撲圖（合併重複 link）
 - 📊 **流量監控**：即時顯示 link 頻寬使用率
+- ⚡ **頁面自己更新**：設備離線、流量、告警、別人改的設定，幾秒內就出現在開著的頁面上，不用重新整理，也不會蓋掉正在填的內容
 - 🚨 **智慧告警**：可自訂閾值的告警系統
 - 📣 **告警通知**：Microsoft Teams、Webhook（HMAC 簽章）、Email；大量告警自動合併成一則彙整
 - 👤 **帳號與 AD 登入**：系統管理員／維運人員／檢視者三種角色，可接 Active Directory（LDAPS、群組限制），本機緊急帳號
@@ -38,7 +39,8 @@ LLDP/CDP Topology Monitor - 網路拓撲監控系統
 安裝程式會用 `apt` 裝 PostgreSQL、nginx 與 Python，主機上不用先準備什麼。
 
 裝完之後**管理主機與瀏覽器都不需要連得到網際網路**。介面要用的檔案都隨程式
-一起送（d3 在 `static/vendor/`，見那裡的 README），所以放在沒有對外路由的
+一起送（d3 在 `static/vendor/`，見那裡的 README；頁面用 Vue 寫，編譯好的檔案
+在 `static/app/`，主機上不需要 Node，見 [ui/README.md](ui/README.md)），所以放在沒有對外路由的
 管理網段也會正常顯示 —— 這點由 `tests/test_static_assets.py` 守著，因為少
 一個檔案的話瀏覽器是靜靜地畫不出來，不會報錯。
 

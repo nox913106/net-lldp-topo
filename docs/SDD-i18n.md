@@ -2,7 +2,7 @@
 
 ## Overview
 
-The LLDP Topology Monitor supports multiple languages through a client-side internationalization system. The system uses the `i18n.js` file to manage translations and automatically applies them to HTML elements with `data-i18n` attributes.
+The pages speak three languages. The texts are in `static/js/i18n.js` (one table per language) and `static/js/i18n-admin.js` (one entry per key: English, Traditional Chinese, Simplified Chinese); the second is laid over the first on every page.
 
 ## Supported Languages
 
@@ -40,38 +40,28 @@ const i18n = {
 };
 ```
 
-### 2. HTML Usage
-
-Use `data-i18n` attribute on HTML elements:
+### 2. In a Vue template
 
 ```html
-<span data-i18n="key1">Default English Text</span>
-<button data-i18n="save">Save</button>
-<label data-i18n="targetIp">Target IP</label>
+<button>{{ t('save') }}</button>
+<input :placeholder="t('searchDevices')">
 ```
 
-### 3. JavaScript Usage
-
-For dynamically generated content, use `i18n.t()`:
+### 3. In a script
 
 ```javascript
-alert(i18n.t('enterTargetIp'));
-btn.textContent = i18n.t('testing');
-html += `<div>${i18n.t('discoveryComplete')}</div>`;
+import { say, t } from '../base.js';
+say(t('settingsSaved'), 'success');
 ```
 
 ### 4. Placeholder Replacement
-
-For messages with dynamic values:
 
 ```javascript
 // In i18n.js:
 discoveredDevices: 'Discovered {count} devices, added {added} new'
 
 // In code:
-i18n.t('discoveredDevices')
-    .replace('{count}', data.discovered_count)
-    .replace('{added}', data.added_count)
+t('discoveredDevices', { count: data.discovered_count, added: data.added_count })
 ```
 
 ## Translation Key Categories
@@ -86,32 +76,12 @@ i18n.t('discoveredDevices')
 
 ## Adding New Translations
 
-When adding new translatable text:
-
-1. Add the key to **all three language sections** in `i18n.js`
+1. Add the key in **all three languages**, in `i18n.js` or `i18n-admin.js`, not in both
 2. Use meaningful, camelCase key names
-3. For HTML: Add `data-i18n="keyName"` attribute
-4. For JS: Use `i18n.t('keyName')`
+3. Write `t('keyName')`, or `t(condition ? 'one' : 'other')`: the tests read the keys from the source
+4. A key put together from a prefix (`t('role_' + role)`) needs the prefix and its endings in `BUILT` in `tests/test_static_assets.py`
 
-### Example
-
-```javascript
-// 1. Add to i18n.js (all three languages)
-// English:
-myNewKey: 'My New Text',
-
-// zh-TW:
-myNewKey: '我的新文字',
-
-// zh-CN:
-myNewKey: '我的新文字',
-
-// 2. Use in HTML:
-<span data-i18n="myNewKey">My New Text</span>
-
-// 3. Or use in JavaScript:
-element.textContent = i18n.t('myNewKey');
-```
+`tests/test_static_assets.py` fails when a page asks for a key that does not exist, when a language is missing one, when a key is there twice, when nothing asks for a key any more, and when a word stands in a template without `t()`.
 
 ## Language Switching
 
@@ -119,23 +89,4 @@ Language preference is stored in `localStorage` under the key `language`. The sy
 
 1. Checks for saved preference on page load
 2. Defaults to English if no preference exists
-3. Updates all elements with `data-i18n` attributes when language changes
-
-## Files Modified for i18n
-
-### Recent Updates (2025-12-13)
-
-| File | Changes |
-|------|---------|
-| `static/js/i18n.js` | Added ~30 new translation keys for settings and alerts |
-| `static/settings.html` | Converted 16+ hardcoded Chinese labels to use `data-i18n` |
-| `static/alerts.html` | Fixed detail modal labels (device, message, timeline, etc.) |
-| `static/devices.html` | Added `data-i18n` to navigation menu |
-
-### Key Additions
-
-- SNMP Testing: `snmpConnectionTest`, `testResult`, `testing`
-- Discovery: `manualDiscovery`, `startDiscovery`, `discovering`, `discoveryComplete`
-- Subnet Restriction: `cidrHelpText`, `subnetRestrictionHelp`
-- OID Options: `sysDescr`, `sysName`, `sysUpTime`, `lldpNeighbors`
-- Dynamic Messages: `enterTargetIp`, `discoveredDevices`, `settingsSaved`
+3. Changes every text on the page at once, without loading it again

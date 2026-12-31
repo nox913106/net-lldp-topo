@@ -298,20 +298,32 @@
 
 ---
 
-## 7. WebSocket API（未實作）
+## 7. 即時更新
 
-**這一節是設計，不是現狀。** 目前沒有任何 WebSocket 端點：前端是輪詢
-`/api/v1/topology` 與 `/api/v1/alerts/active` 的。保留在這裡是因為它是原本的
-設計意圖，但在實作之前，請不要照這一節寫客戶端。
+### GET /api/v1/live
 
-即時推送要能成立，缺的不是端點而是一條從收集器到 API 行程的路：兩者是不同
-行程、不共用記憶體（見第 8 節），所以推送的來源得是資料庫通知或 Redis
-pub/sub，而 Redis 目前雖然在 compose 裡但程式沒有在用。
+頁面開著的一條連線（Server-Sent Events），只說「哪個主題變了」，**不含內容**；
+頁面自己用原本的端點重新載入，所以權限的規則只有一套。
 
-原本的設計：
+收集器與 API 是不同行程、不共用記憶體（見第 8 節），所以來源是資料庫：任何行程
+寫入並 commit 之後，把該主題在 `live_topics` 的計數加一（`app/core/live.py`），
+API 行程每秒看一次那張表，有頁面開著才看。不需要 Redis，SQLite 與 PostgreSQL
+都一樣。
 
-* `/ws/topology` —— 即時拓撲更新（`{"type": "topology_update", ...}`）
-* `/ws/alerts` —— 即時告警推送（`{"type": "new_alert", ...}`）
+| 事件 | 意思 |
+|---|---|
+| `hello` | 剛連上：每個主題目前的計數。頁面比對之前記得的，就知道斷線時漏了什麼 |
+| （沒有名稱） | 變了的主題與新的計數 |
+| `ping` | 還連著 |
+| `bye` | 不用再連了，例如已登出；頁面會去問自己還有沒有登入 |
+
+主題：`devices`、`links`、`alerts`、`profiles`、`groups`、`collector`、`settings`；
+只有系統管理員聽得到 `accounts`、`audit`、`system`、`notify`、`jobs`。
+
+`jobs` 不在資料庫裡：那些工作是主機上的檔案，看的是檔案的修改時間。
+
+中間若有別的反向代理，不能緩衝這條連線。回應帶了 `X-Accel-Buffering: no`，
+nginx 看得懂；連不上時頁面仍會每 60 秒自己更新一次。
 
 ---
 

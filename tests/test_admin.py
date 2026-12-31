@@ -14,7 +14,6 @@ import shutil
 import subprocess
 import sys
 import threading
-import time
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -529,18 +528,18 @@ def test_a_page_hears_about_a_job_when_its_file_changes(tmp_path, monkeypatch):
     (tmp_path / "data").mkdir()
     (tmp_path / "runner" / "jobs").mkdir(parents=True)
 
-    async def seen():
-        await live.hub.refresh()
-        return live.hub.topics[live.JOBS][0]
-
-    before = run(seen())
-    time.sleep(0.02)
-    job_id = runner.submit("doctor", by="alice")
-    asked = run(seen())
-    time.sleep(0.02)
-    subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "runner_helper.py"), "merge-json",
-                    str(tmp_path / "runner" / "jobs" / f"{job_id}.json")], input='{"state": "running"}', text=True, check=True)
-    assert before < asked < run(seen())
+    async def check():
+        async def seen():
+            await asyncio.sleep(0.02)
+            await live.hub.refresh()
+            return live.hub.topics[live.JOBS][0]
+        before = await seen()
+        job_id = runner.submit("doctor", by="alice")
+        asked = await seen()
+        subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "runner_helper.py"), "merge-json",
+                        str(tmp_path / "runner" / "jobs" / f"{job_id}.json")], input='{"state": "running"}', text=True, check=True)
+        assert before < asked < await seen()
+    run(check())
     assert live.JOBS in live.ADMIN_TOPICS
 
 

@@ -227,8 +227,14 @@ CRITICAL → (value < recovery) → NORMAL + 復歸通知
 | `/` | 首頁 - 拓撲圖 |
 | `/devices` | 設備管理列表 |
 | `/alerts` | 告警管理 |
-| `/profiles` | Profile 管理 |
-| `/settings` | 系統設定 |
+| `/groups` | 設備群組 |
+| `/settings` | 系統設定、告警設定檔、SNMP 工具 |
+| `/admin` | 後台（系統管理員） |
+| `/login` | 登入 |
+
+頁面用 Vue 3 寫，原始碼在 `ui/src/`，編譯後的 `static/app/` 一起提交，所以主機上
+不需要 Node。每一頁仍是自己的 HTML，沒有單頁路由。怎麼寫一頁、怎麼讓它跟著資料
+走，見 [ui/README.md](../ui/README.md)；伺服器這一側見 [SDD-API.md](SDD-API.md) 第 7 節。
 
 ### 8.2 Link 顏色編碼
 
@@ -283,7 +289,8 @@ mf-topomon/
 │   ├── models/        # 資料模型
 │   ├── schemas/       # Pydantic Schemas
 │   └── db/            # 資料庫
-├── static/            # 前端靜態檔案
+├── ui/                # 頁面的原始碼（Vue）
+├── static/            # 前端靜態檔案；app/ 是 ui/ 編譯出來的
 ├── docs/              # 文件
 ├── tests/             # 測試
 └── docker-compose.yml
