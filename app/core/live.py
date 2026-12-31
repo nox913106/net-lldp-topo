@@ -59,7 +59,11 @@ SETTLE = 0.25
 MIN_INTERVAL = 1.0
 # Measurements only: during an inventory cycle every device commits one
 METRICS_INTERVAL = 5.0
-# A comment line that keeps proxies and NAT from calling the connection idle
+# An event that says nothing. It keeps proxies and NAT from calling the
+# connection idle, and it is an event rather than an SSE comment because the
+# browser does not show a page the comments: this way the page can tell a
+# quiet night from a connection that died without a word
+# (frontend/src/core/live.js).
 HEARTBEAT = 15.0
 # How often a stream checks that its login still exists
 SESSION_CHECK = 30.0
@@ -358,7 +362,7 @@ async def stream(token: str) -> AsyncIterator[str]:
             elif topics:
                 yield _event("change", {"topics": sorted(topics)})
             else:
-                yield ": still here\n\n"
+                yield _event("ping", {})
             # No database session is held between checks: a stream lives for
             # days, and a pool of thirty would be gone after thirty tabs
             if time.monotonic() - checked >= SESSION_CHECK:

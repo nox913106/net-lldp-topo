@@ -82,3 +82,6 @@ coverage.xml
 # default SNMP community and belong to the installation, not to the code.
 /settings.json
 /settings.json.tmp
+
+# The web interface is built from frontend/ into static/app/, which IS committed
+node_modules/

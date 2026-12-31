@@ -1,0 +1,289 @@
+/* Only on the groups page: :where() adds no specificity, so the theme
+   (static/css/theme-tactical.css) still wins where it used to. */
+
+:where(.page-groups) .groups-container {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 1.5rem;
+    padding: 1.5rem;
+    height: calc(100vh - 60px);
+}
+
+:where(.page-groups) .groups-sidebar {
+    background: var(--bg-secondary);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+}
+
+:where(.page-groups) .sidebar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+:where(.page-groups) .sidebar-header h2 {
+    font-size: 1.25rem;
+    margin: 0;
+}
+
+:where(.page-groups) .btn-add {
+    padding: 0.5rem 1rem;
+    background: var(--accent);
+    color: var(--bg-primary);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+:where(.page-groups) .btn-add:hover {
+    background: var(--accent-hover);
+}
+
+:where(.page-groups) .groups-tree {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.5rem;
+}
+
+:where(.page-groups) .group-item {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-bottom: 0.25rem;
+}
+
+:where(.page-groups) .group-item:hover {
+    background: var(--bg-tertiary);
+}
+
+:where(.page-groups) .group-item.active {
+    background: rgba(88, 166, 255, 0.15);
+    border: 1px solid var(--accent);
+}
+
+:where(.page-groups) .group-icon {
+    margin-right: 0.5rem;
+}
+
+:where(.page-groups) .group-name {
+    flex: 1;
+}
+
+:where(.page-groups) .group-count {
+    background: var(--bg-tertiary);
+    padding: 0.125rem 0.5rem;
+    border-radius: 10px;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+:where(.page-groups) .group-item.unassigned {
+    border-top: 1px solid var(--border);
+    margin-top: 1rem;
+    padding-top: 1rem;
+}
+
+:where(.page-groups) .group-details {
+    background: var(--bg-secondary);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+}
+
+:where(.page-groups) .details-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+:where(.page-groups) .details-actions button {
+    padding: 0.5rem 0.75rem;
+    margin-left: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+:where(.page-groups) .details-actions button:hover {
+    border-color: var(--accent);
+}
+
+:where(.page-groups) .details-actions button.danger:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+:where(.page-groups) .device-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+}
+
+:where(.page-groups) .device-row {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem;
+    background: var(--bg-primary);
+    border-radius: 6px;
+    margin-bottom: 0.5rem;
+}
+
+:where(.page-groups) .device-row input[type="checkbox"] {
+    margin-right: 1rem;
+}
+
+:where(.page-groups) .device-info {
+    flex: 1;
+}
+
+:where(.page-groups) .device-hostname {
+    font-weight: 500;
+    color: var(--accent);
+}
+
+:where(.page-groups) .device-ip {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+:where(.page-groups) .device-status {
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+}
+
+:where(.page-groups) .device-status.online {
+    background: rgba(63, 185, 80, 0.2);
+    color: var(--success);
+}
+
+:where(.page-groups) .device-status.offline {
+    background: rgba(248, 81, 73, 0.2);
+    color: var(--danger);
+}
+
+:where(.page-groups) .assignment-toolbar {
+    display: flex;
+    gap: 0.5rem;
+    padding: 1rem;
+    border-top: 1px solid var(--border);
+    background: var(--bg-tertiary);
+}
+
+:where(.page-groups) .assignment-toolbar select {
+    flex: 1;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border-radius: 6px;
+}
+
+:where(.page-groups) .assignment-toolbar button {
+    padding: 0.5rem 1rem;
+    border: none;
+    background: var(--accent);
+    color: var(--bg-primary);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+/* Modal styles */
+:where(.page-groups) .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+:where(.page-groups) .modal {
+    background: var(--bg-secondary);
+    border-radius: 8px;
+    width: 400px;
+    max-width: 90%;
+}
+
+:where(.page-groups) .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+:where(.page-groups) .modal-close {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+
+:where(.page-groups) .modal-body {
+    padding: 1rem;
+}
+
+:where(.page-groups) .form-group {
+    margin-bottom: 1rem;
+}
+
+:where(.page-groups) .form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--text-secondary);
+}
+
+:where(.page-groups) .form-group input,
+:where(.page-groups) .form-group select,
+:where(.page-groups) .form-group textarea {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border-radius: 6px;
+}
+
+:where(.page-groups) .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 1rem;
+    border-top: 1px solid var(--border);
+}
+
+:where(.page-groups) .btn-cancel {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-primary);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+:where(.page-groups) .btn-save {
+    padding: 0.5rem 1rem;
+    border: none;
+    background: var(--accent);
+    color: var(--bg-primary);
+    border-radius: 6px;
+    cursor: pointer;
+}

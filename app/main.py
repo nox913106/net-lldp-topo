@@ -118,46 +118,27 @@ app.include_router(events.router, prefix="/api/v1/events", tags=["Live"])
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
-@app.get("/")
-async def root():
-    """Serve the main web interface"""
-    return FileResponse(os.path.join(STATIC_DIR, "index.html"))
+# One Vue application answers for every page and draws the one the address
+# asks for (frontend/src/router.js); static/app is built from frontend/.
+# no-cache means "ask first", not "do not store": the page names its script
+# and stylesheet by content hash, so a stale copy of it after an upgrade would
+# ask for files that are gone.
+@app.get("/", include_in_schema=False)
+@app.get("/devices", include_in_schema=False)
+@app.get("/alerts", include_in_schema=False)
+@app.get("/groups", include_in_schema=False)
+@app.get("/settings", include_in_schema=False)
+@app.get("/admin", include_in_schema=False)
+async def page():
+    """The web interface. /admin is for administrators (security_middleware.py)."""
+    return FileResponse(os.path.join(STATIC_DIR, "app", "index.html"),
+                        headers={"Cache-Control": "no-cache"})
 
 
-@app.get("/devices")
-async def devices_page():
-    """Serve the devices management page"""
-    return FileResponse(os.path.join(STATIC_DIR, "devices.html"))
-
-
-@app.get("/alerts")
-async def alerts_page():
-    """Serve the alerts dashboard page"""
-    return FileResponse(os.path.join(STATIC_DIR, "alerts.html"))
-
-
-@app.get("/groups")
-async def groups_page():
-    """Serve the groups management page"""
-    return FileResponse(os.path.join(STATIC_DIR, "groups.html"))
-
-
-@app.get("/settings")
-async def settings_page():
-    """Serve the settings page"""
-    return FileResponse(os.path.join(STATIC_DIR, "settings.html"))
-
-
-@app.get("/login")
+@app.get("/login", include_in_schema=False)
 async def login_page():
     """The login page (public: app/core/security_middleware.py)"""
     return FileResponse(os.path.join(STATIC_DIR, "login.html"))
-
-
-@app.get("/admin")
-async def admin_page():
-    """The back office (admin role only)"""
-    return FileResponse(os.path.join(STATIC_DIR, "admin.html"))
 
 
 @app.get("/health")

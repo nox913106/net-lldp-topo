@@ -1,10 +1,11 @@
 /**
- * Strings for the login page, the account menu and the back office.
+ * Strings for the login page, the account menu, the back office, and what
+ * was added since.
  *
  * One entry per key with the three languages side by side - [English,
  * 繁體中文, 简体中文] - so a key cannot be added in one language and forgotten
- * in the others (tests/test_admin.py checks every key used in admin.js and
- * session.js is here). Merged into i18n.translations on load.
+ * in the others (tests/test_static_assets.py checks that every key the pages
+ * use is here or in i18n.js). Merged into i18n.translations on load.
  */
 (function () {
     const S = {
@@ -18,6 +19,33 @@
         roleGuest: ['Guest (not granted)', '訪客（未開通）', '访客（未开通）'],
         sourceLocal: ['Local', '本機', '本地'],
         sourceLdap: ['Directory', 'AD', 'AD'],
+
+        // The connection the pages are kept up to date over
+        liveOn: ['Live', '即時', '实时'],
+        liveOnTitle: ['Changes appear by themselves, within about a second of being stored', '資料一有變動，畫面約一秒內自動更新', '数据一有变动，画面约一秒内自动更新'],
+        livePolling: ['Polling', '定時更新', '定时更新'],
+        livePollingTitle: ['The live connection is down. The page refreshes on a timer and reconnects by itself.',
+            '即時連線中斷，改為定時更新，並會自動重新連線', '实时连接中断，改为定时更新，并会自动重新连接'],
+        liveConnecting: ['Connecting…', '連線中…', '连接中…'],
+
+        // Alerts and alert profiles
+        rootCause: ['Root cause', '根本原因', '根本原因'],
+        acknowledgeCount: ['Acknowledge {n} alerts', '確認 {n} 筆告警', '确认 {n} 条告警'],
+        enterReasonAll: ['Reason (applies to all of them):', '請輸入原因（套用到全部）：', '请输入原因（应用到全部）：'],
+        noProfiles: ['No custom profiles. The system defaults apply.', '沒有自訂的設定檔，使用系統預設值。', '没有自定义的配置文件，使用系统默认值。'],
+        editProfile: ['Edit profile', '編輯設定檔', '编辑配置文件'],
+        profileName: ['Profile name', '設定檔名稱', '配置文件名称'],
+        profileNameRequired: ['A profile needs a name.', '請輸入設定檔名稱。', '请输入配置文件名称。'],
+        confirmDeleteProfile: ['Delete the profile {name}? Its devices go back to the defaults.',
+            '刪除設定檔 {name}？套用它的設備會改用預設值。', '删除配置文件 {name}？应用它的设备会改用默认值。'],
+        cpuThresholds: ['CPU thresholds (%)', 'CPU 門檻（%）', 'CPU 阈值（%）'],
+        memoryThresholds: ['Memory thresholds (%)', '記憶體門檻（%）', '内存阈值（%）'],
+        linkThresholds: ['Link utilization thresholds (%)', '連線使用率門檻（%）', '链路使用率阈值（%）'],
+        trapWaitsForPoll: ['Wait for a poll to confirm a linkDown/linkUp trap', '收到 linkDown／linkUp trap 時，等輪詢確認後才告警', '收到 linkDown／linkUp trap 时，等轮询确认后才告警'],
+        trapWaitsForPollHint: ['A trap always writes the port\'s state at once. With this on, the alert waits for the next fast cycle to agree with it: a lost, stale or forged trap then cannot page anybody, at the cost of up to one COLLECTOR_FAST_INTERVAL. Leave it off for the devices whose linkDown is the reason traps are enabled at all.',
+            'trap 一定會立刻寫入連接埠狀態。勾選後，告警會等下一次快速輪詢確認才發出：遺失、過期或偽造的 trap 就不會誤報，代價是最多晚一個 COLLECTOR_FAST_INTERVAL。如果某些設備正是為了 linkDown 才啟用 trap，請不要勾選。',
+            'trap 一定会立刻写入端口状态。勾选后，告警会等下一次快速轮询确认才发出：丢失、过期或伪造的 trap 就不会误报，代价是最多晚一个 COLLECTOR_FAST_INTERVAL。如果某些设备正是为了 linkDown 才启用 trap，请不要勾选。'],
+        playTestSound: ['Test', '測試', '测试'],
 
         // Login page
         loginTitle: ['Sign in', '登入', '登录'],

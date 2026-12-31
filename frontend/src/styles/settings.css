@@ -1,0 +1,405 @@
+/* Only on the settings page: :where() adds no specificity, so the theme
+   (static/css/theme-tactical.css) still wins where it used to. */
+
+:where(.page-settings) .settings-container {
+    padding: 1.5rem;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+:where(.page-settings) .settings-section {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+}
+
+:where(.page-settings) .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+}
+
+:where(.page-settings) .section-header h2 {
+    margin: 0;
+    font-size: 1.125rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+:where(.page-settings) .section-content {
+    padding: 1.25rem;
+}
+
+:where(.page-settings) .form-group {
+    margin-bottom: 1.25rem;
+}
+
+:where(.page-settings) .form-group:last-child {
+    margin-bottom: 0;
+}
+
+:where(.page-settings) .form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+}
+
+:where(.page-settings) .form-group input,
+:where(.page-settings) .form-group select,
+:where(.page-settings) .form-group textarea {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border-radius: 6px;
+    font-size: 0.875rem;
+}
+
+:where(.page-settings) .form-group input:focus,
+:where(.page-settings) .form-group select:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+:where(.page-settings) .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+:where(.page-settings) .form-help {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-top: 0.25rem;
+}
+
+:where(.page-settings) .btn-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+}
+
+:where(.page-settings) .btn-save {
+    padding: 0.5rem 1.5rem;
+    background: var(--accent);
+    color: var(--bg-primary);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+:where(.page-settings) .btn-save:hover {
+    background: var(--accent-hover);
+}
+
+:where(.page-settings) .btn-secondary {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-primary);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+:where(.page-settings) .btn-secondary:hover {
+    border-color: var(--accent);
+}
+
+/* Profile Card */
+:where(.page-settings) .profiles-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+:where(.page-settings) .profile-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    background: var(--bg-primary);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+}
+
+:where(.page-settings) .profile-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+:where(.page-settings) .profile-name {
+    font-weight: 500;
+}
+
+:where(.page-settings) .profile-default {
+    padding: 0.125rem 0.5rem;
+    background: rgba(88, 166, 255, 0.2);
+    color: var(--accent);
+    border-radius: 4px;
+    font-size: 0.75rem;
+}
+
+:where(.page-settings) .profile-thresholds {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+:where(.page-settings) .profile-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+:where(.page-settings) .btn-icon {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+:where(.page-settings) .btn-icon:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* Toggle Switch */
+:where(.page-settings) .toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+:where(.page-settings) .toggle-row:last-child {
+    border-bottom: none;
+}
+
+:where(.page-settings) .toggle-label {
+    display: flex;
+    flex-direction: column;
+}
+
+:where(.page-settings) .toggle-label span:first-child {
+    font-weight: 500;
+}
+
+:where(.page-settings) .toggle-label span:last-child {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+:where(.page-settings) .toggle-switch {
+    position: relative;
+    width: 44px;
+    height: 24px;
+}
+
+:where(.page-settings) .toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+:where(.page-settings) .toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--bg-tertiary);
+    transition: 0.3s;
+    border-radius: 24px;
+}
+
+:where(.page-settings) .toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: 0.3s;
+    border-radius: 50%;
+}
+
+:where(.page-settings) .toggle-switch input:checked+.toggle-slider {
+    background-color: var(--accent);
+}
+
+:where(.page-settings) .toggle-switch input:checked+.toggle-slider:before {
+    transform: translateX(20px);
+}
+
+/* System Info */
+:where(.page-settings) .info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+}
+
+:where(.page-settings) .info-item {
+    padding: 1rem;
+    background: var(--bg-primary);
+    border-radius: 6px;
+    text-align: center;
+}
+
+:where(.page-settings) .info-value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--accent);
+}
+
+:where(.page-settings) .info-label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-top: 0.25rem;
+}
+
+/* Collector status */
+:where(.page-settings) .collector-warning {
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.75rem;
+    border-radius: 6px;
+    border-left: 3px solid var(--danger, #e5534b);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+:where(.page-settings) .collector-quiet {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}
+
+:where(.page-settings) .collector-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+:where(.page-settings) .collector-table th,
+:where(.page-settings) .collector-table td {
+    text-align: left;
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--border, rgba(128, 128, 128, 0.2));
+}
+
+:where(.page-settings) .collector-table th {
+    color: var(--text-secondary);
+    font-weight: 500;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+}
+
+:where(.page-settings) .collector-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 0.4rem;
+    background: var(--text-secondary);
+}
+
+:where(.page-settings) .collector-dot.live {
+    background: var(--success, #3fb950);
+}
+
+:where(.page-settings) .collector-dot.dead {
+    background: var(--danger, #e5534b);
+}
+
+:where(.page-settings) .collector-sub {
+    margin-top: 1.25rem;
+}
+
+:where(.page-settings) .collector-sub h3 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+}
+
+/* Modal Overlay */
+:where(.page-settings) .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(4px);
+}
+
+:where(.page-settings) .modal {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    max-height: 90vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+}
+
+:where(.page-settings) .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+}
+
+:where(.page-settings) .modal-header h3 {
+    margin: 0;
+    font-size: 1.125rem;
+}
+
+:where(.page-settings) .modal-close {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+}
+
+:where(.page-settings) .modal-close:hover {
+    color: var(--text-primary);
+}
+
+:where(.page-settings) .modal-body {
+    padding: 1.25rem;
+    overflow-y: auto;
+    flex: 1;
+}
+
+:where(.page-settings) .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--border);
+}

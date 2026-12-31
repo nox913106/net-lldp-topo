@@ -1,0 +1,524 @@
+/* Only on the alerts page: :where() adds no specificity, so the theme
+   (static/css/theme-tactical.css) still wins where it used to. */
+
+:where(.page-alerts) .alerts-container {
+    padding: 1.5rem;
+    height: calc(100vh - 60px);
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+:where(.page-alerts) .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+}
+
+:where(.page-alerts) .stat-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+:where(.page-alerts) .stat-icon {
+    font-size: 2rem;
+    width: 50px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+}
+
+:where(.page-alerts) .stat-icon.critical {
+    background: rgba(248, 81, 73, 0.2);
+}
+
+:where(.page-alerts) .stat-icon.warning {
+    background: rgba(210, 153, 34, 0.2);
+}
+
+:where(.page-alerts) .stat-icon.info {
+    background: rgba(88, 166, 255, 0.2);
+}
+
+:where(.page-alerts) .stat-icon.success {
+    background: rgba(63, 185, 80, 0.2);
+}
+
+:where(.page-alerts) .stat-info h3 {
+    font-size: 2rem;
+    margin: 0;
+    line-height: 1;
+}
+
+:where(.page-alerts) .stat-info p {
+    color: var(--text-secondary);
+    margin: 0.25rem 0 0 0;
+    font-size: 0.875rem;
+}
+
+:where(.page-alerts) .alerts-content {
+    display: grid;
+    grid-template-columns: 1fr 350px;
+    gap: 1.5rem;
+    flex: 1;
+    min-height: 0;
+}
+
+:where(.page-alerts) .alerts-list-container {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+}
+
+:where(.page-alerts) .alerts-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+:where(.page-alerts) .filter-tabs {
+    display: flex;
+    gap: 0.25rem;
+    background: var(--bg-tertiary);
+    padding: 0.25rem;
+    border-radius: 6px;
+}
+
+:where(.page-alerts) .filter-tab {
+    padding: 0.5rem 1rem;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+:where(.page-alerts) .filter-tab.active {
+    background: var(--accent);
+    color: var(--bg-primary);
+}
+
+:where(.page-alerts) .alerts-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.5rem;
+}
+
+:where(.page-alerts) .alert-card {
+    background: var(--bg-primary);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+    border-left: 4px solid;
+    cursor: pointer;
+    transition: transform 0.1s;
+}
+
+:where(.page-alerts) .alert-card:hover {
+    transform: translateX(4px);
+}
+
+:where(.page-alerts) .alert-card.critical {
+    border-left-color: var(--danger);
+}
+
+:where(.page-alerts) .alert-card.warning {
+    border-left-color: var(--warning);
+}
+
+:where(.page-alerts) .alert-card.info {
+    border-left-color: var(--accent);
+}
+
+:where(.page-alerts) .alert-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.5rem;
+}
+
+:where(.page-alerts) .alert-type {
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+:where(.page-alerts) .alert-severity {
+    padding: 0.125rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+:where(.page-alerts) .alert-severity.critical {
+    background: rgba(248, 81, 73, 0.2);
+    color: var(--danger);
+}
+
+:where(.page-alerts) .alert-severity.warning {
+    background: rgba(210, 153, 34, 0.2);
+    color: var(--warning);
+}
+
+/* Root Cause Tags */
+:where(.page-alerts) .root-cause-tag {
+    display: inline-block;
+    background: linear-gradient(135deg, #f85149 0%, #ff7b00 100%);
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    animation: alerts-pulse 2s ease-in-out infinite;
+}
+
+@keyframes alerts-pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.7;
+    }
+}
+
+:where(.page-alerts) .suppressed-tag {
+    display: inline-block;
+    background: rgba(210, 153, 34, 0.2);
+    color: var(--warning);
+    padding: 0.25rem 0.75rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+}
+
+:where(.page-alerts) .alert-card.root-cause {
+    border-left: 4px solid #f85149;
+    box-shadow: 0 0 10px rgba(248, 81, 73, 0.3);
+}
+
+:where(.page-alerts) .alert-card.suppressed {
+    opacity: 0.85;
+    border-left: 4px solid var(--warning);
+}
+
+/* Alert Grouping Styles */
+:where(.page-alerts) .alert-group {
+    margin-bottom: 1rem;
+}
+
+:where(.page-alerts) .root-cause-group .alert-card {
+    border-radius: 8px 8px 0 0;
+    margin-bottom: 0;
+}
+
+:where(.page-alerts) .affected-devices-summary {
+    background: var(--bg-tertiary);
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    border-top: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    transition: background 0.2s;
+}
+
+:where(.page-alerts) .affected-devices-summary:hover {
+    background: var(--bg-secondary);
+}
+
+:where(.page-alerts) .affected-devices-summary .expand-icon {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    transition: transform 0.2s;
+}
+
+:where(.page-alerts) .affected-devices-summary.expanded .expand-icon {
+    transform: rotate(90deg);
+}
+
+:where(.page-alerts) .affected-preview {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    margin-left: auto;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+:where(.page-alerts) .affected-devices-list {
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    padding: 0.5rem;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+:where(.page-alerts) .affected-device-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+    border-radius: 4px;
+}
+
+:where(.page-alerts) .affected-device-item:hover {
+    background: var(--bg-secondary);
+}
+
+:where(.page-alerts) .offline-dot {
+    color: var(--danger);
+    font-size: 0.625rem;
+}
+
+:where(.page-alerts) .alert-message {
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+}
+
+:where(.page-alerts) .alert-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+:where(.page-alerts) .alert-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+:where(.page-alerts) .btn-ack {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.75rem;
+}
+
+:where(.page-alerts) .btn-ack:hover {
+    border-color: var(--accent);
+}
+
+/* History Panel */
+:where(.page-alerts) .history-panel {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+}
+
+:where(.page-alerts) .history-header {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+:where(.page-alerts) .history-header h3 {
+    margin: 0;
+}
+
+:where(.page-alerts) .history-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.5rem;
+}
+
+:where(.page-alerts) .history-item {
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--border);
+}
+
+:where(.page-alerts) .history-item:last-child {
+    border-bottom: none;
+}
+
+:where(.page-alerts) .history-event {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+}
+
+:where(.page-alerts) .history-event-type {
+    padding: 0.125rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+}
+
+:where(.page-alerts) .history-event-type.triggered {
+    background: rgba(248, 81, 73, 0.2);
+    color: var(--danger);
+}
+
+:where(.page-alerts) .history-event-type.recovered {
+    background: rgba(63, 185, 80, 0.2);
+    color: var(--success);
+}
+
+:where(.page-alerts) .history-event-type.acknowledged {
+    background: rgba(88, 166, 255, 0.2);
+    color: var(--accent);
+}
+
+:where(.page-alerts) .history-time {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+:where(.page-alerts) .history-message {
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+}
+
+:where(.page-alerts) .empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: var(--text-secondary);
+}
+
+:where(.page-alerts) .empty-state .icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+}
+
+/* Modal Styles */
+:where(.page-alerts) .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+:where(.page-alerts) #prompt-modal,
+:where(.page-alerts) #confirm-modal {
+    z-index: 2000;
+}
+
+:where(.page-alerts) .modal-overlay.active {
+    display: flex;
+}
+
+:where(.page-alerts) .modal {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    max-width: 90%;
+    max-height: 80vh;
+    overflow: hidden;
+}
+
+:where(.page-alerts) .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+:where(.page-alerts) .modal-header h3 {
+    margin: 0;
+    color: var(--text-primary);
+}
+
+:where(.page-alerts) .modal-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+:where(.page-alerts) .modal-close:hover {
+    color: var(--text-primary);
+}
+
+:where(.page-alerts) .modal-body {
+    padding: 1rem;
+    overflow-y: auto;
+    max-height: 60vh;
+}
+
+:where(.page-alerts) .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 1rem;
+    border-top: 1px solid var(--border);
+}
+
+/* Alert Detail Modal */
+:where(.page-alerts) .alert-detail-section {
+    margin-bottom: 1.5rem;
+}
+
+:where(.page-alerts) .alert-detail-section h4 {
+    margin: 0 0 0.5rem 0;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    text-transform: uppercase;
+}
+
+:where(.page-alerts) .device-info-box {
+    background: rgba(248, 81, 73, 0.1);
+    border: 1px solid var(--danger);
+    border-radius: 8px;
+    padding: 1rem;
+}
+
+:where(.page-alerts) .ack-history-item {
+    background: rgba(46, 160, 67, 0.15);
+    border: 1px solid var(--success);
+    border-radius: 8px;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+:where(.page-alerts) .ack-history-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+:where(.page-alerts) .ack-history-reason {
+    background: var(--bg-tertiary);
+    border-radius: 4px;
+    padding: 0.5rem;
+    font-style: italic;
+}

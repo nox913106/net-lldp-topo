@@ -50,7 +50,7 @@ PUBLIC_PREFIX = ("/static/vendor/fonts/",)
 # login page itself calls once you are in
 SELF_SERVICE = {"/api/v1/auth/me", "/api/v1/auth/logout", "/api/v1/auth/password"}
 
-ADMIN_PREFIX = ("/api/v1/admin", "/admin", "/static/admin.html", "/static/js/admin.js")
+ADMIN_PREFIX = ("/api/v1/admin", "/admin")
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 PAGES = {"/", "/devices", "/alerts", "/groups", "/settings", "/admin", "/docs", "/redoc"}

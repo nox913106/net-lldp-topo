@@ -1,0 +1,216 @@
+/* What the pages used to write into style="..." attributes, and the parts
+   the components share. Colours only from the theme's tokens. */
+
+/* -------------------------------------------------------------- dialogs */
+
+/* No specificity: whatever a page says about its own dialogs wins */
+:where(.modal-overlay) {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.7);
+}
+
+:where(.modal) {
+    display: flex;
+    flex-direction: column;
+    width: 500px;
+    max-width: 100%;
+    max-height: 90vh;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+}
+
+:where(.modal-header) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+}
+
+:where(.modal-close) {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+:where(.modal-body) { padding: 1.25rem; overflow-y: auto; }
+
+:where(.modal-footer) {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--border);
+}
+
+:where(.modal-footer) button { padding: 0.5rem 1rem; cursor: pointer; }
+.modal { max-width: 100%; }
+
+/* A question is always above the form that asked it */
+.modal-overlay.app-question { z-index: 3000; }
+.app-question p { margin: 0 0 1rem; }
+
+:root .modal .btn-danger {
+    background: var(--t-crit-bg);
+    color: var(--t-crit);
+    border: 1px solid var(--t-crit);
+    font-weight: 700;
+}
+
+.app-question-input,
+.ack-reason,
+.ack-option input[type="number"],
+.ack-option select {
+    padding: 0.5rem;
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.app-question-input,
+.ack-reason { width: 100%; resize: vertical; }
+
+.admin-toast { z-index: 3500; }
+
+/* --------------------------------------------------------- shared pieces */
+
+:root .ops-pill.warn { background: var(--t-warn-bg); border-color: var(--t-warn); color: var(--t-warn); }
+
+.muted { color: var(--text-secondary); }
+.table-note { padding: 2rem !important; text-align: center; color: var(--text-secondary); }
+.table-note.error { color: var(--danger); }
+
+:root .form-group label.check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+}
+
+:root .form-group label.check input { width: auto; }
+.form-heading { margin: 1rem 0 0.5rem; color: var(--text-secondary); font-size: 0.875rem; }
+.form-help { color: var(--text-secondary); font-size: 0.75rem; }
+
+/* ------------------------------------------------------------- topology */
+
+.alerts-none { padding: 0.5rem; color: var(--text-secondary); }
+.device-more { display: block; width: 100%; text-align: center; }
+.device-alerts { max-height: 200px; overflow-y: auto; }
+
+.device-alert {
+    padding: 0.5rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    background: var(--bg-tertiary);
+    border-left: 3px solid var(--warning);
+}
+
+.device-alert.critical { border-left-color: var(--danger); }
+.device-alert strong { font-size: 0.875rem; font-weight: 500; color: var(--text-primary); }
+
+.link-state.up { color: var(--success); }
+.link-state.degraded { color: var(--warning); }
+.link-state.down { color: var(--danger); }
+
+/* --------------------------------------------------------------- alerts */
+
+.alert-card.clickable { cursor: pointer; }
+.affected-preview { color: var(--text-secondary); }
+.offline-dot { color: var(--danger); }
+
+.alert-state { color: var(--success); }
+.alert-state.open { color: var(--danger); }
+
+.ack-prompt { display: block; margin-bottom: 1rem; color: var(--text-secondary); }
+.ack-error { margin-top: 0.5rem; color: var(--danger); }
+
+.ack-suppress {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+}
+
+.ack-suppress legend { padding: 0 0.4rem; font-weight: 500; }
+.ack-option { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.4rem; }
+.ack-option label { display: flex; align-items: center; gap: 0.35rem; color: var(--text-secondary); }
+.ack-option input[type="number"] { width: 70px; padding: 0.25rem; }
+.ack-option select { padding: 0.25rem 0.5rem; }
+
+.ack-suppressed {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--t-warn);
+    background: var(--t-warn-bg);
+}
+
+.ack-duration { color: var(--warning); font-size: 0.75rem; }
+.ack-history-item.deleted { opacity: 0.5; }
+.ack-history-item.deleted .ack-history-reason { text-decoration: line-through; }
+.ack-deleted { margin-top: 0.25rem; font-size: 0.75rem; color: var(--danger); }
+.ack-history-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+
+.ack-history-actions button,
+.ack-suppressed button,
+.btn-small { padding: 0.25rem 0.6rem; font-size: 0.75rem; }
+
+.ack-history-actions .danger { color: var(--danger); }
+
+/* ------------------------------------------------------------- settings */
+
+.section-rule { margin: 1.5rem 0; border: none; border-top: 1px solid var(--border); }
+.section-sub { margin-bottom: 1rem; color: var(--text-secondary); }
+textarea.mono { font-family: var(--t-mono); font-size: 0.875rem; }
+#log-export-status { margin: 0 0 0.5rem; }
+:root .btn-row.plain { border-top: none; padding-top: 0; }
+.toggle-side { display: flex; align-items: center; gap: 0.75rem; }
+
+.tool-result { margin-top: 1rem; }
+
+.tool-result pre,
+.tool-box {
+    margin-top: 0.5rem;
+    padding: 1rem;
+    max-height: 260px;
+    overflow: auto;
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    font-size: 0.8rem;
+}
+
+.tool-result pre { font-family: var(--t-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tool-result .good { color: var(--success); }
+.tool-result .bad { color: var(--danger); }
+
+.tool-device {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--bg-secondary);
+}
+
+/* ---------------------------------------------------------- back office */
+
+.admin-main .spaced { margin-top: 0.8rem; }
+.admin-main .spaced-below { margin-bottom: 0.8rem; }
+.admin-sub { margin: 1rem 0 0.3rem; font-size: 0.78rem; color: var(--t-ink-2); }
+.admin-rule { border-top: 1px solid var(--t-grid); padding-top: 0.9rem; }
+.admin-form-actions.spread { justify-content: space-between; }
+.admin-hint.crit { color: var(--t-crit); }

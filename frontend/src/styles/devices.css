@@ -1,0 +1,276 @@
+/* Only on the devices page: :where() adds no specificity, so the theme
+   (static/css/theme-tactical.css) still wins where it used to. */
+
+:where(.page-devices) .devices-container {
+    padding: 1.5rem;
+    height: calc(100vh - 60px);
+    display: flex;
+    flex-direction: column;
+}
+
+:where(.page-devices) .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+:where(.page-devices) .search-box {
+    display: flex;
+    gap: 0.5rem;
+}
+
+:where(.page-devices) .search-box input {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border-radius: 6px;
+    width: 300px;
+}
+
+:where(.page-devices) .search-box select {
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border-radius: 6px;
+}
+
+:where(.page-devices) .btn-primary {
+    padding: 0.5rem 1rem;
+    background: var(--accent);
+    color: var(--bg-primary);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+:where(.page-devices) .btn-primary:hover {
+    background: var(--accent-hover);
+}
+
+:where(.page-devices) .devices-table-container {
+    flex: 1;
+    overflow: auto;
+    background: var(--bg-secondary);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+}
+
+:where(.page-devices) .devices-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+:where(.page-devices) .devices-table th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-tertiary);
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-weight: 500;
+    color: var(--text-secondary);
+    border-bottom: 1px solid var(--border);
+}
+
+:where(.page-devices) .devices-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+:where(.page-devices) .devices-table tr:hover {
+    background: var(--bg-tertiary);
+}
+
+:where(.page-devices) .status-badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+:where(.page-devices) .status-badge.managed {
+    background: rgba(63, 185, 80, 0.2);
+    color: var(--success);
+}
+
+:where(.page-devices) .status-badge.offline {
+    background: rgba(248, 81, 73, 0.2);
+    color: var(--danger);
+}
+
+:where(.page-devices) .status-badge.unknown {
+    background: rgba(139, 148, 158, 0.2);
+    color: var(--text-secondary);
+}
+
+:where(.page-devices) .metric-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+:where(.page-devices) .metric-bar-bg {
+    width: 60px;
+    height: 6px;
+    background: var(--bg-primary);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+:where(.page-devices) .metric-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.3s;
+}
+
+:where(.page-devices) .metric-bar-fill.normal {
+    background: var(--success);
+}
+
+:where(.page-devices) .metric-bar-fill.warning {
+    background: var(--warning);
+}
+
+:where(.page-devices) .metric-bar-fill.critical {
+    background: var(--danger);
+}
+
+:where(.page-devices) .actions-cell {
+    display: flex;
+    gap: 0.5rem;
+}
+
+:where(.page-devices) .btn-icon {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--bg-primary);
+    color: var(--text-secondary);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+:where(.page-devices) .btn-icon:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+:where(.page-devices) .btn-icon.danger:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+:where(.page-devices) .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem;
+}
+
+:where(.page-devices) .pagination button {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+:where(.page-devices) .pagination button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+:where(.page-devices) .pagination button.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg-primary);
+}
+
+/* Modal */
+:where(.page-devices) .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+:where(.page-devices) .modal {
+    background: var(--bg-secondary);
+    border-radius: 8px;
+    width: 500px;
+    max-width: 90%;
+}
+
+:where(.page-devices) .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+:where(.page-devices) .modal-close {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+
+:where(.page-devices) .modal-body {
+    padding: 1rem;
+}
+
+:where(.page-devices) .form-group {
+    margin-bottom: 1rem;
+}
+
+:where(.page-devices) .form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--text-secondary);
+}
+
+:where(.page-devices) .form-group input,
+:where(.page-devices) .form-group select {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border-radius: 6px;
+}
+
+:where(.page-devices) .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+:where(.page-devices) .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 1rem;
+    border-top: 1px solid var(--border);
+}
+
+:where(.page-devices) .btn-cancel {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-primary);
+    border-radius: 6px;
+    cursor: pointer;
+}
