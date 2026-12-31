@@ -411,6 +411,15 @@
     :root .live-dot[data-state="live"] > span { display: none; }
 }
 
+/* Only the light in there (every page but the map): beside the account, and with its word where there is room */
+:root .header:has(.lone) .nav,
+:root .header-actions.lone { margin-left: auto; }
+@media (min-width: 1101px) { :root .lone .live-dot[data-state="live"] > span { display: inline; } }
+@media (max-width: 760px) {
+    :root .nav-toggle ~ .header-actions.lone { order: 0; flex: none; margin-left: auto; }
+    :root .nav-toggle ~ .lone ~ .user-menu { margin-left: 0; }
+}
+
 /* A word at the bottom of the page */
 :root .notices {
     position: fixed;
@@ -1420,3 +1429,30 @@
 }
 :root .map-error p { margin: 0; }
 :root .map-error button { pointer-events: auto; }
+
+/* ------------------------------------------- questions and small forms */
+
+:root .question-text { display: block; margin: 0 0 0.75rem; white-space: pre-line; overflow-wrap: anywhere; }
+:root .field {
+    width: 100%;
+    padding: 0.5rem 0.65rem;
+    background: var(--t-well);
+    border: 1px solid var(--t-grid);
+    color: var(--t-ink);
+    font: inherit;
+}
+:root textarea.field { resize: vertical; }
+:root .field:focus { outline: none; border-color: var(--t-accent); }
+:root .field:disabled { opacity: 0.5; }
+:root .tick { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+:root .question-text ~ .tick { margin-top: 0.75rem; }
+:root .form-error { margin: 0.75rem 0 0; color: var(--t-crit); overflow-wrap: anywhere; }
+:root .hierarchy-modal-footer { gap: 0.5rem; }
+:root .btn-primary { padding: 0.5rem 1rem; cursor: pointer; }
+:root .btn-primary.danger { background: var(--t-crit) !important; border-color: var(--t-crit) !important; color: #fff !important; }
+:root .btn-ack.danger { color: var(--t-crit) !important; }
+:root button:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 760px) {
+    /* A phone zooms in on a field with smaller letters, and stays there */
+    :root .field { font-size: 16px; }
+}

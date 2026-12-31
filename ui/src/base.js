@@ -105,6 +105,8 @@ export function bandwidth(mbps) {
 }
 const ALERTS = { device_offline: 'deviceOffline', cpu_high: 'highCpu', memory_high: 'highMemory', link_high_utilization: 'linkHighUtilization', link_down: 'linkDown' };
 export const alertType = type => (ALERTS[type] ? t(ALERTS[type]) : type);
+/** What an alert says, with the device it is about: most messages do not name it */
+export const alertText = a => [a.hostname && !a.message?.includes(a.hostname) && a.hostname, a.message || t('noDetails')].filter(Boolean).join(' · ');
 
 // ----------------------------------------------------- a word at the bottom
 export const notice = reactive({ text: '', kind: 'info', turn: 0 });

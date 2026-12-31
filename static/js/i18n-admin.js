@@ -34,6 +34,17 @@
         rotateEvery: ['Change every', '切換間隔', '切换间隔'],
         reloadPage: ['Reload', '重新載入', '重新加载'],
 
+        // The alerts page
+        alertOpen: ['Open', '未解決', '未解决'],
+        alertEnded: ['Resolved', '已解決', '已解决'],
+        endedAt: ['Resolved', '解決時間', '解决时间'],
+        rootCause: ['Root cause', '根本原因', '根本原因'],
+        acknowledgeMany: ['Acknowledge {n} alerts', '確認 {n} 個告警', '确认 {n} 个告警'],
+        enterReasonMany: ['Reason (recorded with every one of them):', '請輸入原因（會記到每一個告警）：', '请输入原因（会记到每一个告警）：'],
+        acknowledgedMany: ['{n} alerts acknowledged', '已確認 {n} 個告警', '已确认 {n} 个告警'],
+        durationWrong: ['The duration has to be a whole number from 1 to 9999', '時長要填 1 到 9999 的整數', '时长要填 1 到 9999 的整数'],
+        alsoResume: ['Resume notifications as well', '同時恢復推播', '同时恢复推送'],
+
         // Login page
         loginTitle: ['Sign in', '登入', '登录'],
         username: ['Username', '帳號', '账号'],
@@ -74,7 +85,6 @@
         saved: ['Saved', '已儲存', '已保存'],
         cancel: ['Cancel', '取消', '取消'],
         confirm: ['Confirm', '確認', '确认'],
-        loading: ['Loading…', '載入中…', '加载中…'],
         none: ['None', '沒有', '没有'],
         never: ['Never', '從未', '从未'],
         yes: ['Yes', '是', '是'],
@@ -84,7 +94,7 @@
         status: ['Status', '狀態', '状态'],
         detail: ['Detail', '說明', '说明'],
         refresh: ['Refresh', '重新整理', '刷新'],
-        enabled: ['Enabled', '啟用', '启用'],
+        switchedOn: ['Enabled', '啟用', '启用'],
         runnerMissing: ['This deployment has no background runner (Docker or a development checkout). Backups, restores, upgrades and certificates are done with the host command instead.',
             '這個部署沒有背景執行器（Docker 或開發環境）。備份、還原、升級、憑證請用主機上的指令。',
             '这个部署没有后台执行器（Docker 或开发环境）。备份、还原、升级、证书请用主机上的命令。'],
@@ -145,7 +155,7 @@
         email: ['E-mail', 'Email', 'Email'],
         source: ['Type', '類型', '类型'],
         role: ['Role', '角色', '角色'],
-        active: ['Active', '啟用', '启用'],
+        accountActive: ['Active', '啟用', '启用'],
         lastLogin: ['Last login', '最後登入', '最后登录'],
         sessions: ['Sessions', '登入中', '登录中'],
         locked: ['Locked', '鎖定中', '锁定中'],
@@ -187,7 +197,7 @@
             '使用者用自己的 AD 密碼登入，系統不保存 AD 密碼。目錄伺服器故障時，本機帳號照樣可以登入。',
             '用户用自己的 AD 密码登录，系统不保存 AD 密码。目录服务器故障时，本地账号照样可以登录。'],
         testPassed: ['Passed', '通過', '通过'],
-        testFailed: ['Failed', '失敗', '失败'],
+        resultFailed: ['Failed', '失敗', '失败'],
         testNote: ['Note', '提示', '提示'],
 
         // Audit
@@ -196,7 +206,7 @@
         action: ['Action', '動作', '动作'],
         user: ['User', '操作者', '操作者'],
         keyword: ['Contains', '包含', '包含'],
-        all: ['(all)', '（全部）', '（全部）'],
+        anyOf: ['(all)', '（全部）', '（全部）'],
         search: ['Search', '查詢', '查询'],
         exportCsv: ['Export CSV', '匯出 CSV', '导出 CSV'],
         target: ['Target', '對象', '对象'],

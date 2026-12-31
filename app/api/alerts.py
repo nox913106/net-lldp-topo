@@ -1,12 +1,12 @@
 """
 Alerts API endpoints
 """
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import func, select
 from typing import List, Optional
-from datetime import datetime
-from pydantic import BaseModel
+from datetime import datetime, timedelta
+from pydantic import BaseModel, Field
 
 from app.db.database import get_db
 from app.models.alert import Alert, AlertHistory
@@ -59,6 +59,7 @@ async def _with_devices(db: AsyncSession, alerts) -> List[AlertResponse]:
     for alert in alerts:
         response = AlertResponse.model_validate(alert)
         response.hostname, response.ip_address = names.get(alert.device_id, (None, None))
+        response.is_suppressed = alert.quiet
         responses.append(response)
     return responses
 
@@ -77,6 +78,10 @@ class AcknowledgeRequest(BaseModel):
     suppress_unit: Optional[str] = None  # 'minutes', 'hours', 'days', or 'until_resolved'
 
 
+class AcknowledgeManyRequest(AcknowledgeRequest):
+    ids: List[int] = Field(min_length=1, max_length=5000)
+
+
 class UnsuppressRequest(BaseModel):
     unsuppressed_by: str = ""
 
@@ -86,7 +91,7 @@ class EditHistoryRequest(BaseModel):
 
 
 class DeleteHistoryRequest(BaseModel):
-    deleted_by: str
+    deleted_by: str = ""                # as above: who is logged in
     delete_reason: str
     restore_notifications: bool = False  # Whether to restore notifications after delete
 
@@ -98,6 +103,7 @@ async def list_alerts(
     is_active: Optional[bool] = None,
     severity: Optional[str] = None,
     device_id: Optional[int] = None,
+    recovered_hours: Optional[int] = Query(None, ge=1, le=24 * 366, description="Only alerts that ended within so many hours"),
     db: AsyncSession = Depends(get_db)
 ):
     """List all alerts with optional filtering"""
@@ -111,6 +117,8 @@ async def list_alerts(
         # parameter did not exist, an unknown query parameter is ignored,
         # and so every device's panel listed the whole fleet's alerts.
         filters.append(Alert.device_id == device_id)
+    if recovered_hours is not None:
+        filters.append(Alert.recovered_at >= utcnow() - timedelta(hours=recovered_hours))
 
     query = (
         select(Alert).where(*filters)
@@ -160,6 +168,72 @@ async def get_alert(
     return (await _with_devices(db, [alert]))[0]
 
 
+def _by(http: Request, said: str) -> str:
+    """Who did it: the account that is logged in, and without a login what the request says"""
+    user = getattr(http.state, "user", None)
+    return user.label if user is not None else said
+
+
+UNITS = {"minutes", "hours", "days"}
+
+
+def _acknowledge(db: AsyncSession, alert: Alert, request: AcknowledgeRequest, by: str) -> None:
+    now = utcnow()
+    alert.acknowledged_at = now
+    alert.acknowledged_by = by
+    alert.acknowledge_reason = request.reason
+
+    # Calculate suppress_until based on unit
+    said = None
+    if request.suppress_unit == "until_resolved":
+        alert.is_suppressed = True
+        alert.suppress_until = None  # null means until resolved
+        said = "until_resolved"
+    elif request.suppress_value and request.suppress_unit in UNITS:
+        alert.is_suppressed = True
+        alert.suppress_until = now + timedelta(**{request.suppress_unit: request.suppress_value})
+        said = f"{request.suppress_value} {request.suppress_unit}"
+
+    db.add(AlertHistory(
+        alert_id=alert.id,
+        event_type="acknowledged",
+        details={
+            "acknowledged_by": by,
+            "reason": request.reason,
+            "suppress_duration": said,
+            "suppress_until": alert.suppress_until.isoformat() if alert.suppress_until else None
+        }
+    ))
+
+
+@router.post("/acknowledge")
+async def acknowledge_alerts(
+    request: AcknowledgeManyRequest,
+    http: Request,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Acknowledge several alerts at once, all of them or none.
+
+    One that ended or that somebody else acknowledged in the meantime stays
+    as it is: the reason was written for what was open on the screen.
+    """
+    by = _by(http, request.acknowledged_by)
+    if not by:
+        raise HTTPException(status_code=422, detail="acknowledged_by is required")
+    done = 0
+    ids = sorted(set(request.ids))
+    for start in range(0, len(ids), 500):       # SQLite takes a limited number of values in one statement
+        for alert in (await db.execute(
+            select(Alert).where(Alert.id.in_(ids[start:start + 500]),
+                                Alert.is_active == True, Alert.acknowledged_at.is_(None))
+        )).scalars():
+            _acknowledge(db, alert, request, by)
+            done += 1
+    await db.commit()
+    return {"status": "acknowledged", "acknowledged": done}
+
+
 @router.post("/{alert_id}/acknowledge")
 async def acknowledge_alert(
     alert_id: int,
@@ -168,63 +242,24 @@ async def acknowledge_alert(
     db: AsyncSession = Depends(get_db)
 ):
     """Acknowledge an alert and optionally suppress notifications"""
-    from datetime import timedelta
-
-    user = getattr(http.state, "user", None)
-    if user is not None:
-        request.acknowledged_by = user.label
-    if not request.acknowledged_by:
+    by = _by(http, request.acknowledged_by)
+    if not by:
         raise HTTPException(status_code=422, detail="acknowledged_by is required")
-    
+
     result = await db.execute(
         select(Alert).where(Alert.id == alert_id)
     )
     alert = result.scalar_one_or_none()
-    
+
     if not alert:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Alert with id {alert_id} not found"
         )
-    
-    now = utcnow()
-    alert.acknowledged_at = now
-    alert.acknowledged_by = request.acknowledged_by
-    alert.acknowledge_reason = request.reason
-    
-    # Calculate suppress_until based on unit
-    suppress_duration_str = None
-    if request.suppress_unit == 'until_resolved':
-        alert.is_suppressed = True
-        alert.suppress_until = None  # null means until resolved
-        suppress_duration_str = 'until_resolved'
-    elif request.suppress_value and request.suppress_unit:
-        alert.is_suppressed = True
-        if request.suppress_unit == 'minutes':
-            alert.suppress_until = now + timedelta(minutes=request.suppress_value)
-            suppress_duration_str = f"{request.suppress_value} minutes"
-        elif request.suppress_unit == 'hours':
-            alert.suppress_until = now + timedelta(hours=request.suppress_value)
-            suppress_duration_str = f"{request.suppress_value} hours"
-        elif request.suppress_unit == 'days':
-            alert.suppress_until = now + timedelta(days=request.suppress_value)
-            suppress_duration_str = f"{request.suppress_value} days"
-    
-    # Add to history
-    history = AlertHistory(
-        alert_id=alert_id,
-        event_type="acknowledged",
-        details={
-            "acknowledged_by": request.acknowledged_by,
-            "reason": request.reason,
-            "suppress_duration": suppress_duration_str,
-            "suppress_until": alert.suppress_until.isoformat() if alert.suppress_until else None
-        }
-    )
-    db.add(history)
-    
+
+    _acknowledge(db, alert, request, by)
     await db.commit()
-    
+
     return {
         "status": "acknowledged",
         "alert_id": alert_id,
@@ -259,14 +294,14 @@ async def get_alert_history(
     
     return {
         "alert_id": alert_id,
-        "is_suppressed": alert.is_suppressed,
+        "is_suppressed": alert.quiet,
         "suppress_until": alert.suppress_until.isoformat() if alert.suppress_until else None,
         "history": [
             {
                 "id": h.id,
                 "event_type": h.event_type,
                 "event_time": h.event_time.isoformat() if h.event_time else None,
-                "acknowledged_by": h.details.get("acknowledged_by") if h.details else None,
+                "acknowledged_by": (h.details.get("acknowledged_by") or h.details.get("unsuppressed_by")) if h.details else None,
                 "reason": h.details.get("reason") if h.details else None,
                 "suppress_duration": h.details.get("suppress_duration") if h.details else None,
                 "is_deleted": h.is_deleted,
@@ -287,9 +322,6 @@ async def unsuppress_alert(
     db: AsyncSession = Depends(get_db)
 ):
     """Cancel suppression and restore notifications"""
-    user = getattr(http.state, "user", None)
-    if user is not None:
-        request.unsuppressed_by = user.label
     result = await db.execute(
         select(Alert).where(Alert.id == alert_id)
     )
@@ -308,7 +340,7 @@ async def unsuppress_alert(
     history = AlertHistory(
         alert_id=alert_id,
         event_type="unsuppressed",
-        details={"unsuppressed_by": request.unsuppressed_by}
+        details={"unsuppressed_by": _by(http, request.unsuppressed_by)}
     )
     db.add(history)
     
@@ -361,6 +393,7 @@ async def delete_history_reason(
     alert_id: int,
     history_id: int,
     request: DeleteHistoryRequest,
+    http: Request,
     db: AsyncSession = Depends(get_db)
 ):
     """Soft delete a history record"""
@@ -381,7 +414,7 @@ async def delete_history_reason(
     # Soft delete
     history.is_deleted = True
     history.deleted_at = utcnow()
-    history.deleted_by = request.deleted_by
+    history.deleted_by = _by(http, request.deleted_by)
     history.delete_reason = request.delete_reason
     
     # Optionally restore notifications

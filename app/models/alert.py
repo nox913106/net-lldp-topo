@@ -5,6 +5,7 @@ from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, Text
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.database import Base
+from app.core.clock import utcnow
 from app.db.types import UTCDateTime
 
 
@@ -78,6 +79,17 @@ class Alert(Base):
     link = relationship("MergedLink", back_populates="alerts")
     history = relationship("AlertHistory", back_populates="alert", cascade="all, delete-orphan")
     
+    @property
+    def quiet(self) -> bool:
+        """
+        Nobody wants to be told about this one, for now.
+
+        is_suppressed alone is what was asked for; a time that has passed is
+        over. Read on its own it kept an alert silenced for half an hour
+        silent for good, its recovery included.
+        """
+        return bool(self.is_suppressed) and (self.suppress_until is None or self.suppress_until > utcnow())
+
     def __repr__(self):
         return f"<Alert(id={self.id}, type='{self.alert_type}', active={self.is_active})>"
 

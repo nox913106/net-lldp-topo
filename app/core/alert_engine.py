@@ -639,7 +639,7 @@ class AlertEngine:
             self.db.add(history)
             
             logger.info(f"Alert resolved: {event.message}")
-            if not existing.is_suppressed:
+            if not existing.quiet:
                 # Suppressed means "do not tell me about this one" - which
                 # includes its recovery
                 await self._queue_notification("alert_resolved", existing, event.message)

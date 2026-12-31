@@ -42,6 +42,7 @@ ACTIONS: Dict[tuple, str] = {
     ("PUT", "/api/v1/profiles/{profile_id}"): "profile.update",
     ("DELETE", "/api/v1/profiles/{profile_id}"): "profile.delete",
     ("POST", "/api/v1/alerts/{alert_id}/acknowledge"): "alert.acknowledge",
+    ("POST", "/api/v1/alerts/acknowledge"): "alert.acknowledge",
     ("POST", "/api/v1/alerts/{alert_id}/unsuppress"): "alert.unsuppress",
     ("PUT", "/api/v1/alerts/{alert_id}/history/{history_id}"): "alert.history_edit",
     ("DELETE", "/api/v1/alerts/{alert_id}/history/{history_id}"): "alert.history_delete",

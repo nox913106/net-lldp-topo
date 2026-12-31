@@ -28,7 +28,7 @@ async function logout() {
     <nav class="nav" :class="{ open: open === 'pages' }">
       <a v-for="[name, href] in pages" :key="name" :href="href" class="nav-item" :class="{ active: name === page }" :aria-current="name === page ? 'page' : null">{{ t(name) }}</a>
     </nav>
-    <div class="header-actions">
+    <div class="header-actions" :class="{ lone: !$slots.default }">
       <slot />
       <span class="live-dot" :data-state="link" role="status" :title="t(link + 'Title')"><i></i><span>{{ t(link) }}</span></span>
     </div>

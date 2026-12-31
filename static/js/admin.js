@@ -294,7 +294,7 @@
             <td>${esc(u.display_name)}${u.email ? `<div class="admin-hint">${esc(u.email)}</div>` : ''}</td>
             <td><span class="badge">${esc(T(u.source === 'ldap' ? 'sourceLdap' : 'sourceLocal'))}</span></td>
             <td>${select('role', u.role, roleOptions())}</td>
-            <td><input type="checkbox" name="is_active" ${u.is_active ? 'checked' : ''} aria-label="${esc(T('active'))}"></td>
+            <td><input type="checkbox" name="is_active" ${u.is_active ? 'checked' : ''} aria-label="${esc(T('accountActive'))}"></td>
             <td class="nw mono">${u.last_login_at ? fmtTime(u.last_login_at) : esc(T('never'))}
                 ${u.locked_until && new Date(u.locked_until) > new Date() ? ` <span class="badge fail">${esc(T('locked'))}</span>` : ''}
                 ${u.must_change_password ? ` <span class="badge warn">${esc(T('mustChange'))}</span>` : ''}</td>
@@ -309,7 +309,7 @@
                 `<p class="admin-hint" style="margin-bottom:.8rem">${esc(T('rolesHint'))}</p>
                  <div class="admin-table-wrap"><table class="admin-table" id="users-table">
                  <tr><th>${esc(T('username'))}</th><th>${esc(T('displayName'))}</th><th>${esc(T('source'))}</th><th>${esc(T('role'))}</th>
-                 <th>${esc(T('active'))}</th><th>${esc(T('lastLogin'))}</th><th>${esc(T('sessions'))}</th><th>${esc(T('actions'))}</th></tr>
+                 <th>${esc(T('accountActive'))}</th><th>${esc(T('lastLogin'))}</th><th>${esc(T('sessions'))}</th><th>${esc(T('actions'))}</th></tr>
                  ${rows}</table></div>`,
                 `<button type="button" class="btn-save" id="user-add">${esc(T('addAccount'))}</button>`) +
             section(T('loginSettings'), `<form id="auth-form" class="admin-form">
@@ -398,7 +398,7 @@
                 password: document.getElementById('ldap-test-password').value
             });
             document.getElementById('ldap-result').innerHTML = `<table class="admin-table">${r.steps.map(s => `<tr>
-                <td class="nw"><span class="badge ${s.ok === true ? 'ok' : s.ok === false ? 'fail' : 'info'}">${esc(T(s.ok === true ? 'testPassed' : s.ok === false ? 'testFailed' : 'testNote'))}</span></td>
+                <td class="nw"><span class="badge ${s.ok === true ? 'ok' : s.ok === false ? 'fail' : 'info'}">${esc(T(s.ok === true ? 'testPassed' : s.ok === false ? 'resultFailed' : 'testNote'))}</span></td>
                 <td class="nw">${esc(s.step)}</td><td>${esc(s.detail)}</td></tr>`).join('')}</table>`;
         }));
         form.addEventListener('submit', e => {
@@ -429,8 +429,8 @@
             <form id="audit-form" class="admin-form">
                 ${field(T('dateFrom'), `<input type="date" name="date_from" value="${esc(f.date_from)}">`)}
                 ${field(T('dateTo'), `<input type="date" name="date_to" value="${esc(f.date_to)}">`)}
-                ${field(T('action'), select('action', f.action, [['', T('all')], ...data.actions.map(a => [a, a])]))}
-                ${field(T('user'), select('username', f.username, [['', T('all')], ...data.usernames.map(u => [u, u])]))}
+                ${field(T('action'), select('action', f.action, [['', T('anyOf')], ...data.actions.map(a => [a, a])]))}
+                ${field(T('user'), select('username', f.username, [['', T('anyOf')], ...data.usernames.map(u => [u, u])]))}
                 ${field(T('keyword'), input('q', f.q))}
                 <div class="admin-form-actions wide" style="justify-content:space-between">
                     <span class="admin-actions">
@@ -486,7 +486,7 @@
         const channelCard = (ch, i) => {
             const common = `
                 ${field(T('channelName'), input(`ch.${i}.name`, ch.name))}
-                ${check(`ch.${i}.enabled`, ch.enabled, T('enabled'))}`;
+                ${check(`ch.${i}.enabled`, ch.enabled, T('switchedOn'))}`;
             let specific = '';
             if (ch.type === 'teams') {
                 specific = `${field(T('webhookUrl'), input(`ch.${i}.url`, ch.url, 'spellcheck="false" placeholder="https://…"'), 'wide')}

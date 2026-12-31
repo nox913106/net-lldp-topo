@@ -214,6 +214,17 @@ def test_no_language_shadows_its_own_key():
         assert not twice, "%s defines %s more than once" % (name, twice)
 
 
+def test_the_back_office_does_not_change_the_words_of_other_pages():
+    # i18n-admin.js is merged over i18n.js on every page. It had an "all" of
+    # its own, and the alerts page's tab read "（全部）".
+    src = read(STATIC / "js" / "i18n.js")
+    ours = set(re.findall(r"^\s{12}([A-Za-z0-9_]+):", src, re.M))
+    both = {k: v for k, v in admin_dictionary().items() if k in ours}
+    different = [k for k, texts in both.items()
+                 if re.findall(r"^\s{12}%s: '((?:[^'\\]|\\.)*)'" % k, src, re.M) != texts]
+    assert not different, "two texts under one name: %s" % different
+
+
 def test_every_language_has_the_same_keys():
     tables = dictionaries()
     en = tables["en"]
