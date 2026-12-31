@@ -3,12 +3,10 @@ FastAPI main application entry point
 """
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from contextlib import asynccontextmanager
 import logging
-import os
 
 from app.config import get_settings, log_level
 from app.db.database import engine, init_db
@@ -18,6 +16,7 @@ from app.api import (
 )
 from app.core.security_middleware import SecurityMiddleware
 from app.core import live, maintenance
+from app.core.pages import STATIC, StaticPages, page
 from app.core.discovery_scheduler import stop_discovery_scheduler
 from app.api.settings import apply_discovery, load_settings as load_app_settings
 
@@ -30,9 +29,6 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 settings_config = get_settings()
-
-# Get static files path
-STATIC_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static")
 
 
 @asynccontextmanager
@@ -118,49 +114,49 @@ app.include_router(collector.router, prefix="/api/v1/collector", tags=["Collecto
 app.include_router(live_api.router, prefix="/api/v1/live", tags=["Live"])
 
 # Mount static files
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.mount("/static", StaticPages(directory=STATIC), name="static")
 
 
 @app.get("/")
 async def root():
     """Serve the main web interface"""
-    return FileResponse(os.path.join(STATIC_DIR, "index.html"))
+    return page("index.html")
 
 
 @app.get("/devices")
 async def devices_page():
     """Serve the devices management page"""
-    return FileResponse(os.path.join(STATIC_DIR, "devices.html"))
+    return page("devices.html")
 
 
 @app.get("/alerts")
 async def alerts_page():
     """Serve the alerts dashboard page"""
-    return FileResponse(os.path.join(STATIC_DIR, "alerts.html"))
+    return page("alerts.html")
 
 
 @app.get("/groups")
 async def groups_page():
     """Serve the groups management page"""
-    return FileResponse(os.path.join(STATIC_DIR, "groups.html"))
+    return page("groups.html")
 
 
 @app.get("/settings")
 async def settings_page():
     """Serve the settings page"""
-    return FileResponse(os.path.join(STATIC_DIR, "settings.html"))
+    return page("settings.html")
 
 
 @app.get("/login")
 async def login_page():
     """The login page (public: app/core/security_middleware.py)"""
-    return FileResponse(os.path.join(STATIC_DIR, "login.html"))
+    return page("login.html")
 
 
 @app.get("/admin")
 async def admin_page():
     """The back office (admin role only)"""
-    return FileResponse(os.path.join(STATIC_DIR, "admin.html"))
+    return page("admin.html")
 
 
 @app.get("/health")

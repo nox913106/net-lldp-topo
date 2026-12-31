@@ -1,9 +1,12 @@
 /**
  * D3.js Topology Visualization
  * Network topology graph with Cisco-style device icons
+ *
+ * d3 is static/vendor/d3-7.9.0.min.js, which the page loads before this.
  */
+const d3 = window.d3;
 
-class TopologyGraph {
+export default class TopologyGraph {
     constructor(containerId) {
         this.container = d3.select(containerId);
         this.svg = this.container;
@@ -30,6 +33,9 @@ class TopologyGraph {
         this.focusIds = null;
         this.focus = null;
         this.onFocusChange = null;
+        // The page draws what lies over the map a moment after it is told;
+        // resolves once it has
+        this.pageDrawn = null;
 
         // Device icons (Cisco-style SVG paths)
         // Device icons: tactical line art, one stroke weight, drawn in
@@ -204,8 +210,34 @@ class TopologyGraph {
         if (this.nodes && this.nodes.length) this.simulation.alpha(0.3).restart();
     }
 
+    // What decides where things are and what they are called. While that stays
+    // the same, new data only changes colours and numbers.
+    shapeOf(nodes, links) {
+        return JSON.stringify([
+            nodes.map(n => [n.id, n.hostname, n.ip_address, n.vendor, n.device_type, n.parent_id]),
+            links.map(l => [l.id, this.endId(l.source), this.endId(l.target)]),
+        ]);
+    }
+
     // fit: frame the map once its layout has come to rest
     setData(data, { fit = true } = {}) {
+        const shape = this.shapeOf(data.nodes || [], data.links || []);
+        if (!fit && this.nodes.length && shape === this.shape) {
+            // The same map: the devices stay the elements they are. Drawn anew
+            // they would drop what the pointer is on and start blinking over,
+            // now that this happens whenever something changes.
+            const byId = new Map(data.nodes.map(n => [n.id, n]));
+            for (const n of this.nodes) Object.assign(n, byId.get(n.id));
+            const linkById = new Map(data.links.map(l => [l.id, l]));
+            for (const l of this.links) {
+                const { source, target } = l;       // d3 has put the devices themselves here
+                Object.assign(l, linkById.get(l.id), { source, target });
+            }
+            this.drawValues(this.linksGroup.selectAll('g.link-group'), this.nodesGroup.selectAll('g.node'));
+            this.refreshFocus();
+            return;
+        }
+        this.shape = shape;
         // Devices already on the map stay where they are: the refresh then
         // only nudges the layout instead of laying it out from scratch
         const placed = new Map((this.nodes || []).map(n => [n.id, n]));
@@ -289,59 +321,45 @@ class TopologyGraph {
             .attr('class', d => `link-group${tree && !d.inTree ? ' link-extra' : ''}`);
 
         linkElements.append('path')
-            .attr('class', d => `link status-${d.status}`)
-            .attr('stroke-width', d => this.getLinkWidth(d.total_bandwidth_mbps))
             .on('click', (event, d) => {
                 if (this.onLinkClick) this.onLinkClick(d);
             });
 
-        const utilization = d => Math.max(d.utilization_in_percent || 0, d.utilization_out_percent || 0);
         if (tree) {
             // One small label beside each uplink, not two in the middle of it
             const treeLabel = linkElements.filter(d => d.inTree);
             treeLabel.append('text')
                 .attr('class', 'link-label tree-link-label lbl-short')
                 .attr('x', d => d.labelX)
-                .attr('y', d => d.labelY)
-                .text(d => `${this.formatBandwidth(d.total_bandwidth_mbps)} ${utilization(d).toFixed(0)}%`);
+                .attr('y', d => d.labelY);
             // Zoomed in: the interfaces too, the upstream device's first
             treeLabel.append('text')
                 .attr('class', 'link-label tree-link-label lbl-detail')
                 .attr('x', d => d.labelX)
-                .attr('y', d => d.detailY)
-                .text(d => {
-                    const ports = this.portLabel(d, d.parentId);
-                    return `${ports ? ports + ' ' : ''}${this.formatBandwidth(d.total_bandwidth_mbps)} ${utilization(d).toFixed(0)}%`;
-                });
+                .attr('y', d => d.detailY);
         } else {
             // Link bandwidth labels
             linkElements.append('text')
                 .attr('class', 'link-label lbl-short')
                 .attr('text-anchor', 'middle')
-                .attr('dy', -8)
-                .text(d => this.formatBandwidth(d.total_bandwidth_mbps));
+                .attr('dy', -8);
             linkElements.append('text')
                 .attr('class', 'link-label lbl-detail')
                 .attr('text-anchor', 'middle')
-                .attr('dy', -8)
-                .text(d => {
-                    const ports = this.portLabel(d, this.endId(d.source));
-                    return `${ports ? ports + ' ' : ''}${this.formatBandwidth(d.total_bandwidth_mbps)}`;
-                });
+                .attr('dy', -8);
 
             // Link utilization labels
             linkElements.append('text')
                 .attr('class', 'link-util')
                 .attr('text-anchor', 'middle')
-                .attr('dy', 12)
-                .text(d => `${utilization(d).toFixed(0)}%`);
+                .attr('dy', 12);
         }
 
         // Render nodes
         const nodeElements = this.nodesGroup.selectAll('g.node')
             .data(this.nodes)
             .join('g')
-            .attr('class', d => `node device-${this.getDeviceType(d)} status-${d.status === 'managed' ? 'online' : d.status}`)
+            .attr('class', d => `node device-${this.getDeviceType(d)}`)
             .call(tree ? () => {} : this.drag())
             .on('click', (event, d) => {
                 if (this.onNodeClick) this.onNodeClick(d);
@@ -363,19 +381,6 @@ class TopologyGraph {
             .attr('x', -26)
             .attr('y', -26)
             .html(d => this.deviceIcons[this.getDeviceType(d)] || this.deviceIcons.unknown);
-
-        // Offline overlay with blinking animation
-        nodeElements.filter(d => d.status === 'offline')
-            .append('rect')
-            .attr('class', 'offline-blink')
-            .attr('x', -26)
-            .attr('y', -26)
-            .attr('width', 52)
-            .attr('height', 52)
-            .attr('rx', 4)
-            .attr('fill', 'rgba(248, 81, 73, 0.5)')
-            .attr('stroke', '#f85149')
-            .attr('stroke-width', 2);
 
         // Vendor label (above icon; free layout only, see TREE above)
         nodeElements.filter(() => !tree).append('text')
@@ -405,26 +410,7 @@ class TopologyGraph {
             .attr('font-size', '10px')
             .text(d => d.ip_address);
 
-        // Alert badge
-        nodeElements.filter(d => d.alert_count > 0)
-            .append('circle')
-            .attr('cx', 22)
-            .attr('cy', -22)
-            .attr('r', 10)
-            .attr('fill', '#f85149')
-            .attr('stroke', '#da3633')
-            .attr('stroke-width', 2);
-
-        nodeElements.filter(d => d.alert_count > 0)
-            .append('text')
-            .attr('x', 22)
-            .attr('y', -22)
-            .attr('text-anchor', 'middle')
-            .attr('dominant-baseline', 'central')
-            .attr('font-size', '11px')
-            .attr('font-weight', 'bold')
-            .attr('fill', 'white')
-            .text(d => d.alert_count);
+        this.drawValues(linkElements, nodeElements);
 
         if (tree) {
             // A link outside the tree (a second uplink, core to core) is shown
@@ -460,6 +446,74 @@ class TopologyGraph {
         this.simulation.force('link').links(this.links);
         this.simulation.alpha(this.carriedOver ? 0.1 : 1).restart();
         this.refreshFocus();
+    }
+
+    // What changes from minute to minute: how full a link is, whether a device
+    // answers, how many alerts it has. For a map just drawn and for one that
+    // is there already.
+    drawValues(linkElements, nodeElements) {
+        const tree = this.layoutMode === 'tree';
+        const utilization = d => Math.max(d.utilization_in_percent || 0, d.utilization_out_percent || 0);
+        const speed = d => this.formatBandwidth(d.total_bandwidth_mbps);
+        const named = (d, from) => {
+            const ports = this.portLabel(d, from);
+            return `${ports ? ports + ' ' : ''}${speed(d)}`;
+        };
+        linkElements.select('path')
+            .attr('class', d => `link status-${d.status}`)
+            .attr('stroke-width', d => this.getLinkWidth(d.total_bandwidth_mbps));
+        const load = d => (tree ? ` ${utilization(d).toFixed(0)}%` : '');
+        linkElements.select('.lbl-short').text(d => speed(d) + load(d));
+        linkElements.select('.lbl-detail').text(d => named(d, tree ? d.parentId : this.endId(d.source)) + load(d));
+        linkElements.select('.link-util').text(d => `${utilization(d).toFixed(0)}%`);
+
+        nodeElements.each(function (d) {
+            const node = d3.select(this);
+            const state = d.status === 'managed' ? 'online' : d.status;
+            for (const other of [...this.classList]) if (other.startsWith('status-') && other !== `status-${state}`) this.classList.remove(other);
+            this.classList.add(`status-${state}`);
+
+            // Offline overlay with blinking animation, over the icon
+            const blinking = node.select('.offline-blink');
+            if (state !== 'offline') blinking.remove();
+            else if (blinking.empty()) {
+                node.insert('rect', '.node-hostname')
+                    .attr('class', 'offline-blink')
+                    .attr('x', -26)
+                    .attr('y', -26)
+                    .attr('width', 52)
+                    .attr('height', 52)
+                    .attr('rx', 4)
+                    .attr('fill', 'rgba(248, 81, 73, 0.5)')
+                    .attr('stroke', '#f85149')
+                    .attr('stroke-width', 2);
+            }
+
+            // Alert badge: a circle and its number, straight in the device's
+            // group, where theme-tactical.css looks for them
+            const badge = node.selectAll('.alert-badge');
+            if (!(d.alert_count > 0)) badge.remove();
+            else if (badge.empty()) {
+                node.append('circle')
+                    .attr('class', 'alert-badge')
+                    .attr('cx', 22)
+                    .attr('cy', -22)
+                    .attr('r', 10)
+                    .attr('fill', '#f85149')
+                    .attr('stroke', '#da3633')
+                    .attr('stroke-width', 2);
+                node.append('text')
+                    .attr('class', 'alert-badge')
+                    .attr('x', 22)
+                    .attr('y', -22)
+                    .attr('text-anchor', 'middle')
+                    .attr('dominant-baseline', 'central')
+                    .attr('font-size', '11px')
+                    .attr('font-weight', 'bold')
+                    .attr('fill', 'white')
+                    .text(d.alert_count);
+            } else badge.filter('text').text(d.alert_count);
+        });
     }
 
     // -- Tree layout -----------------------------------------------------------
@@ -634,11 +688,6 @@ class TopologyGraph {
             }
             if (row.length) rows.push(row);
             return rows;
-        };
-        const limitFor = (keys, aspect) => {
-            const area = keys.reduce((s, k) => s + (sizeOf(k).w + T.GAP_X) * (sizeOf(k).h + T.GAP_Y), 0);
-            const widest = Math.max(...keys.map(k => sizeOf(k).w));
-            return Math.max(widest, Math.sqrt(area * aspect));
         };
         const rowWidth = row => row.reduce((s, k, i) => s + sizeOf(k).w + (i ? T.GAP_X : 0), 0);
         const rowHeight = row => Math.max(...row.map(k => sizeOf(k).h));
@@ -1040,7 +1089,8 @@ class TopologyGraph {
         };
     }
 
-    zoomToFocus() {
+    async zoomToFocus() {
+        await this.pageDrawn?.();
         const f = this.focus;
         if (!f) return;
         this.measure();
@@ -1123,5 +1173,3 @@ class TopologyGraph {
             .attr('fill', secondaryColor);
     }
 }
-
-window.TopologyGraph = TopologyGraph;

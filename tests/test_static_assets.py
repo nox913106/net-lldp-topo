@@ -22,6 +22,7 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 STATIC = REPO / "static"
 PAGES = sorted(STATIC.glob("*.html"))
 SCRIPTS = sorted((STATIC / "js").glob("*.js"))
+VUE = sorted(p for p in (REPO / "ui" / "src").rglob("*") if p.suffix in (".js", ".vue"))
 
 # static/vendor/README.md records this too, and says how to change it.
 D3 = STATIC / "vendor" / "d3-7.9.0.min.js"
@@ -48,12 +49,21 @@ def test_a_page_never_reaches_outside_for_an_asset(page):
     )
 
 
-@pytest.mark.parametrize("script", SCRIPTS, ids=lambda p: p.name)
+@pytest.mark.parametrize("script", SCRIPTS + VUE, ids=lambda p: p.name)
 def test_a_script_never_reaches_outside_for_an_asset(script):
     urls = set(re.findall(r"""["'`](https?://[^"'`)\s]+)""", read(script)))
     assert urls - ALLOWED_EXTERNAL == set(), (
         "%s fetches from the network at runtime." % script.name
     )
+
+
+def test_what_was_built_never_reaches_outside():
+    # Names, not addresses: of SVG and MathML, and where Vue explains an error
+    names = re.compile(r"https?://(www\.w3\.org/|vuejs\.org/error-reference/)")
+    for script in (STATIC / "app").glob("*.js"):
+        urls = set(re.findall(r"https?://[^\"'`)\s]+", read(script)))
+        assert {u for u in urls if not names.match(u)} == set(), script.name
+    assert "MIT" in read(STATIC / "app" / "THIRD-PARTY-LICENSES.txt")
 
 
 def test_the_topology_page_loads_the_d3_that_ships_with_it():
@@ -179,6 +189,11 @@ def referenced_keys():
         )
     for script in SCRIPTS:
         keys |= set(re.findall(r"\bt\('([A-Za-z0-9_]+)'\)", read(script)))
+    for source in VUE:
+        # t('key'), t('key', { n }), t(wrong ? 'key' : 'other')
+        for call in re.findall(r"\bt\(([^()]*(?:\([^()]*\)[^()]*)*)\)", read(source)):
+            chosen = call.split(", {")[0]
+            keys |= set(re.findall(r"(?:^|\? |: |\|\| )'([A-Za-z0-9_]+)'", chosen))
     return keys
 
 
@@ -220,41 +235,23 @@ def test_nothing_asks_for_a_key_that_does_not_exist():
         )
 
 
-# -- the topology page in particular ---------------------------------------
+# -- the Vue pages ---------------------------------------------------------
 #
-# These are the strings that were visible in English on a Chinese page: the
-# dictionary had them all along, the page just never asked.
+# Strings used to be visible in English on a Chinese page: the dictionary had
+# them all along, the page just never asked.
+
+NAMES = {"mf-topomon"}
 
 
-@pytest.mark.parametrize(
-    "english",
-    [
-        "Select Group...",
-        "Refresh",
-        "Fit",
-        "Active Alerts",
-        "Loading topology",
-        "Details",
-    ],
-)
-def test_a_topology_control_is_marked_for_translation(english):
-    html = read(STATIC / "index.html")
-    for match in re.finditer(r"<([a-z0-9]+)\b([^>]*)>([^<>]*)</\1>", html):
-        if english in match.group(3):
-            assert "data-i18n" in match.group(2), (
-                "%r is on the topology page without data-i18n, so it stays "
-                "English whatever language is chosen" % english
-            )
-            return
-    pytest.fail("could not find %r in static/index.html" % english)
-
-
-def test_the_timestamp_does_not_eat_its_own_label():
-    # updateLastUpdate() used to overwrite #last-update wholesale, which threw
-    # away the data-i18n span inside it: the label came back in English after
-    # the first refresh and stayed there.
-    html = read(STATIC / "index.html")
-    assert 'id="last-update-time"' in html
-    app_js = read(STATIC / "js" / "app.js")
-    assert "last-update-time" in app_js
-    assert "Last update:" not in app_js
+@pytest.mark.parametrize("source", [p for p in VUE if p.suffix == ".vue"], ids=lambda p: p.name)
+def test_every_word_on_a_vue_page_goes_through_the_dictionary(source):
+    template = re.search(r"^<template>(.*)^</template>|^<template>(.*)</template>$", read(source), re.S | re.M)
+    assert template, "no template found"
+    html = re.sub(r"<!--.*?-->", "", template.group(1) or template.group(2) or "", flags=re.S)
+    html = re.sub(r"\{\{.*?\}\}", "", html, flags=re.S)
+    # The attributes that are read out or shown, written as plain text
+    words = set(re.findall(r"""\s(?:title|placeholder|aria-label|alt)="([^"]*[A-Za-z][^"]*)\"""", html))
+    # A tag, with the attributes that contain "=>" and ">" inside their quotes
+    text = re.sub(r"""<(?:[^<>"']|"[^"]*"|'[^']*')*>""", "\n", html)
+    words |= {line.strip() for line in text.splitlines() if re.search(r"[A-Za-z]{2,}", line)}
+    assert words - NAMES == set(), "%s: shown in English whatever language is chosen" % source.name

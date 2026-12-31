@@ -82,3 +82,9 @@ coverage.xml
 # default SNMP community and belong to the installation, not to the code.
 /settings.json
 /settings.json.tmp
+# The tools that build and test the pages (ui/, tests/ui/). What they build,
+# static/app/, is committed: a server has no Node.
+node_modules/
+# "parts/" above is about Python packaging, not these
+!/ui/src/parts/
+/tests/ui/test-results/

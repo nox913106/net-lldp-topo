@@ -109,6 +109,20 @@ def test_a_bulk_update_is_noticed():
     assert _noticed(work) == {"devices"}
 
 
+def test_sql_written_out_is_noticed():
+    """The collector says this way that it is alive (app/core/lease.py)"""
+    from app.core.lease import Lease
+
+    async def work(maker, forget):
+        from app.core import live
+        lease = Lease(_name("lease"), "one", ttl_seconds=30)
+        for step in (lease.acquire, lease.acquire, lease.release):
+            forget()
+            await step()
+            assert live._announcer.pending == {"collector"}, step
+    assert _noticed(work) == {"collector"}
+
+
 def test_nothing_is_said_about_a_rollback_or_a_change_that_is_none():
     from app.models.device import Device
 
@@ -334,3 +348,65 @@ def test_a_restart_does_not_wait_for_the_open_pages(tmp_path, number):
         assert "Traceback" not in s.log.read_text()
     finally:
         s.proc.kill()
+
+
+# The collector as systemd runs it, except for the port: the agent of the
+# tests is not on 161 (tests/conftest.py, collector_process)
+COLLECTOR = """
+import asyncio, functools, sys
+import app.core.snmp_pool as pool
+from app.core.snmp_collector import SNMPCollector
+pool.SNMPCollector = functools.partial(SNMPCollector, port=int(sys.argv[1]))
+import app.collector
+asyncio.run(app.collector.main())
+"""
+
+
+def test_a_page_hears_what_the_collector_found(server, snmp_agent, tmp_path):
+    """The whole way: a switch answers, the page is told, and asks for the map"""
+    from sqlalchemy import delete, select
+
+    from app.db.database import async_session_maker
+    from app.models.device import Device, DeviceStatus
+
+    name = _name("switch")
+
+    async def add():
+        async with async_session_maker() as db:
+            db.add(Device(hostname=name, ip_address="127.0.0.1", snmp_community="public",
+                          status=DeviceStatus.UNKNOWN, auto_discover=False))
+            await db.commit()
+
+    async def remove():
+        async with async_session_maker() as db:
+            for device in (await db.execute(select(Device).where(Device.ip_address == "127.0.0.1"))).scalars():
+                await db.delete(device)
+            await db.execute(delete(Device).where(Device.hostname == name))
+            await db.commit()
+
+    _run(add())
+    log = (tmp_path / "collector.log").open("w")
+    env = {**os.environ, "PYTHONPATH": str(ROOT), "COLLECTOR_INTERVAL": "20", "COLLECTOR_FAST_INTERVAL": "5",
+           "TRAP_ENABLED": "false"}
+    collector = None
+    try:
+        with server.client() as client, client.stream("GET", "/api/v1/live") as response:
+            events = _events(response)
+            assert next(events)[0] == "hello"
+            collector = subprocess.Popen([sys.executable, "-c", COLLECTOR, str(snmp_agent[1])], cwd=ROOT, env=env,
+                                         stdout=log, stderr=subprocess.STDOUT)
+            told, started = set(), time.monotonic()
+            for kind, data in events:
+                assert time.monotonic() - started < 25, (told, (tmp_path / "collector.log").read_text()[-3000:])
+                if kind == "message":
+                    told |= set(data)
+                if {"devices", "links", "collector"} <= told:
+                    break
+            shown = client.get("/api/v1/topology?view=full").json()
+        assert [n["status"] for n in shown["nodes"] if n["hostname"].startswith(("switch", "sim-local"))] == ["managed"]
+    finally:
+        if collector:
+            collector.terminate()
+            collector.wait(20)
+        log.close()
+        _run(remove())

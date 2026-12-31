@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import signal
 import threading
 from datetime import datetime
@@ -36,6 +37,7 @@ from typing import Any, Dict, FrozenSet, Iterable, Optional, Set, Tuple
 from sqlalchemy import event, insert, select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import TextClause
 
 from app.core.clock import utcnow
 from app.db import database
@@ -84,6 +86,7 @@ LOOK_EVERY_SECONDS = 1.0
 # --------------------------------------------------------------- 1. noticing
 
 _INFO = "live_topics"
+_WRITES = re.compile(r"\s*(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|UPDATE|DELETE\s+FROM)\s+\"?(\w+)", re.I)
 
 
 def _note(session: Session, table: Optional[str]) -> None:
@@ -110,6 +113,11 @@ def _on_execute(state: Any) -> None:
     # The collector's bulk writes: execute(update(Device), rows)
     if state.is_insert or state.is_update or state.is_delete:
         _note(state.session, getattr(getattr(state.statement, "table", None), "name", None))
+    elif isinstance(state.statement, TextClause):
+        # and the leases, whose SQL is written out (app/core/lease.py)
+        written = _WRITES.match(state.statement.text)
+        if written:
+            _note(state.session, written.group(1).lower())
 
 
 @event.listens_for(Session, "after_commit")

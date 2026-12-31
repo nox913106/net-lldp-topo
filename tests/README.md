@@ -30,6 +30,23 @@ LLDP 走訪變成**回傳 0 筆、不丟任何錯誤**，從外面看就是拓�
 鎖定版本可以讓它不再自己變動，但真正能證明「走訪還活著」的只有一個會問
 真agent 的測試。所以 `test_snmp_collector.py` 斷言的不是型別，是**筆數**。
 
+## 頁面（真的瀏覽器）
+
+`tests/ui/` 用 Playwright 開真的頁面，每個 worker 有自己的伺服器，旁邊跑一個
+假的收集程式（`collector.py`，另一個行程，跟真的一樣用 `app/core/live.py` 通知）。
+測試改「網路」（`net.set('devices', …)`），然後看**開著的頁面**幾秒內有沒有跟上，
+而且只有變的地方變。頁面有任何腳本錯誤，測試就不通過。
+
+| 檔案 | 守住什麼 |
+|---|---|
+| `map.spec.js` | 拓樸圖：三種視圖、設備與線路面板、專注、輪播、三種語言、角色、手機版；設備離線／恢復、流量、新設備、新群組會自己出現，畫面不重排、不跳動；伺服器停掉會說，回來會補上 |
+
+```bash
+cd tests/ui && npm ci && npx playwright install chromium
+npx playwright test                 # 全部；PYTHON=… 指定裝了 requirements-dev.txt 的 Python
+npm run lint                        # 不存在的名稱（腳本與 Vue 樣板）
+```
+
 ## 跑法
 
 ```bash

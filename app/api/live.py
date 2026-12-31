@@ -4,8 +4,9 @@ The stream that tells an open page what changed (app/core/live.py).
 Server-sent events: one long response, which the browser reopens by itself.
 
     event: hello
-    data: {"topics": {"alerts": [41, 3.2], ...}}     every topic: counter, and
-                                                     seconds since it changed
+    data: {"topics": {"alerts": [41, 3.2], ...},     every topic: counter, and
+           "build": "0f3c..."}                       seconds since it changed;
+                                                     the version of the pages
 
     data: {"alerts": 42, "devices": 1207}            the ones that moved
 
@@ -27,6 +28,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.core import live
 from app.core.auth import COOKIE, Principal, session_alive
 from app.core.clock import utcnow
+from app.core.pages import BUILD
 from app.db.database import async_session_maker
 
 logger = logging.getLogger(__name__)
@@ -61,7 +63,7 @@ async def _stream(token: str, principal: Principal) -> AsyncIterator[str]:
         now = utcnow()
         yield "retry: 3000\n" + _message({"topics": {
             topic: [seq, max(0.0, round((now - hub.topics[topic][1]).total_seconds(), 1))]
-            for topic, seq in sent.items()}}, "hello")
+            for topic, seq in sent.items()}, "build": BUILD}, "hello")
         spoke = checked = time.monotonic()
         while not hub.closing:
             # Compare first and wait only when nothing moved, with nothing

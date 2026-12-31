@@ -3,12 +3,14 @@
 # The point of reference is the outage this project already had: a deployed
 # v1.x stopped seeing any LLDP neighbour because pysnmp's asyncio entry points
 # moved underneath an unpinned install, and it failed *silently* - zero rows,
-# no exception, an empty topology (docs/TROUBLESHOOTING_LLDP.md). So the three
+# no exception, an empty topology (docs/TROUBLESHOOTING_LLDP.md). So the four
 # jobs below are, in order of how much they actually buy:
 #
 #   test       - walks a real SNMP agent and asserts on row counts, and
 #                runs the shipped nginx config to prove the management
 #                interface still asks for a password
+#   pages      - the built pages match their sources, and work in a browser
+#                while the network behind them changes
 #   lock       - the lockfiles still match what a human wrote in the .in files
 #   typecheck  - names that no longer exist, before anything is run
 #
@@ -108,6 +110,60 @@ jobs:
           REQUIRE_SNMPSIM: "1"
           DATABASE_URL: ${{ matrix.database_url }}
         run: pytest
+
+  pages:
+    name: pages in a real browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: static/app must be what ui/src builds
+        # Committed because a server has no Node (ui/README.md); this is what
+        # keeps the two from drifting apart.
+        working-directory: ui
+        run: |
+          npm ci
+          npm run build
+          git add -A -- ../static/app
+          if ! git diff --cached --exit-code --stat -- ../static/app; then
+            echo
+            echo "static/app is out of date. Run: cd ui && npm ci && npm run build"
+            exit 1
+          fi
+
+      - name: Install the application and the browser
+        run: |
+          pip install --require-hashes -r requirements-dev.txt
+          cd tests/ui
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Names that do not exist, in the scripts and the templates
+        working-directory: tests/ui
+        run: npm run lint
+
+      - name: Browser tests
+        # A server and a stand-in collector of their own for each worker
+        # (tests/ui/network.js): what the collector writes has to show on an
+        # open page within seconds.
+        working-directory: tests/ui
+        run: npx playwright test
+
+      - name: Keep the pictures of what failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-tests
+          path: tests/ui/test-results
 
   lock:
     name: lockfiles are current

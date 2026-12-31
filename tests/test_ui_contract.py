@@ -42,7 +42,17 @@ from app.models.device import Device
 from app.models.group import DeviceGroup, DeviceGroupMember
 from app.models.link import MergedLink, RawLink
 
-STATIC = pathlib.Path(__file__).resolve().parent.parent / "static"
+REPO = pathlib.Path(__file__).resolve().parent.parent
+STATIC = REPO / "static"
+VUE = REPO / "ui" / "src"       # static/app is made from it
+
+
+def _page_sources():
+    """What a person writes: the pages, their scripts, and the Vue sources"""
+    for path in sorted(STATIC.rglob("*")):
+        if path.suffix in (".html", ".js") and not {"vendor", "app"} & set(path.relative_to(STATIC).parts):
+            yield path
+    yield from sorted(p for p in VUE.rglob("*") if p.suffix in (".js", ".vue"))
 
 
 def run(coro):
@@ -53,8 +63,18 @@ def run(coro):
 
 
 def _calls_in(text):
-    """(METHOD, /api/v1/path/{}) for each fetch()/apiRequest() in a page"""
+    """
+    (METHOD, /api/v1/path/{}) for each call in a page: fetch()/apiRequest(),
+    and get()/ask()/send() of ui/src/base.js
+    """
     calls = []
+    for match in re.finditer(r"\b(get|ask|send)\(\s*(?:'([A-Z]+)',\s*)?(['`])(/[^'`]*)\3", text):
+        name, method, _, path = match.groups()
+        path = re.sub(r"\$\{[^}]*\}", "{}", path.split("?")[0]).rstrip("?")
+        if name == "ask":
+            given = re.match(r",\s*\{[^}]*method:\s*'([A-Z]+)'", text[match.end():match.end() + 200])
+            method = given.group(1) if given else "GET"
+        calls.append((method or "GET", "/api/v1" + path))
     pattern = re.compile(
         r"(?:fetch|apiRequest)\(\s*`\$\{(?:API_BASE|this\.apiBase)\}([^`]*)`"
     )
@@ -88,14 +108,13 @@ def _routes():
 def test_every_api_call_a_page_makes_has_a_route():
     routes = _routes()
     made = []
-    for page in sorted(STATIC.rglob("*")):
-        if page.suffix in (".html", ".js") and "vendor" not in page.parts:
-            for call in _calls_in(page.read_text(encoding="utf-8")):
-                made.append((page.name, call))
+    for page in _page_sources():
+        for call in _calls_in(page.read_text(encoding="utf-8")):
+            made.append((page.name, call))
 
     # If this finds nothing the regex has stopped matching how the pages
     # call the API, and the test would pass having checked nothing.
-    assert len(made) >= 25, "found only %d API calls in static/" % len(made)
+    assert len(made) >= 25, "found only %d API calls" % len(made)
 
     missing = sorted({(name, call) for name, call in made if call not in routes})
     assert missing == [], (
@@ -107,7 +126,7 @@ def test_every_api_call_a_page_makes_has_a_route():
 def test_the_calls_that_were_broken_are_among_the_ones_checked():
     """So that the test above is known to cover the cases it was written for"""
     made = set()
-    for page in STATIC.rglob("*.html"):
+    for page in _page_sources():
         made.update(_calls_in(page.read_text(encoding="utf-8")))
     assert ("POST", "/api/v1/snmp/test") in made
     assert ("PUT", "/api/v1/groups/{}") in made
@@ -119,7 +138,7 @@ def test_no_page_reports_success_without_asking_the_server():
     Two buttons used to answer "saved (demo)" and "connection test: success
     (demo)" from a function that called nothing.
     """
-    for page in STATIC.glob("*.html"):
+    for page in _page_sources():
         text = page.read_text(encoding="utf-8")
         assert "(demo)" not in text, "%s still has a demo stub" % page.name
         assert "snmp_allowed_subnets" not in text, (
@@ -543,42 +562,43 @@ def test_a_timestamp_written_now_is_now_in_the_database():
     assert stored.tzinfo is not None, "timestamps come back aware on every database"
 
 
-def test_the_map_page_has_focus_and_rotation_wired_up():
-    """The focus bar, auto focus and rotation controls are on the page, the
-    script looks for offline devices through a route that filters on it,
-    and every new string exists in all three languages."""
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    app_js = (STATIC / "js" / "app.js").read_text(encoding="utf-8")
-    topo_js = (STATIC / "js" / "topology.js").read_text(encoding="utf-8")
-    i18n_js = (STATIC / "js" / "i18n.js").read_text(encoding="utf-8")
-    for element in ('id="focus-bar"', 'id="autofocus-btn"', 'id="rotate-btn"', 'id="rotate-interval"'):
-        assert element in html
-    assert "/devices?status=offline" in app_js
-    for method in ("focusOn(", "clearFocus(", "zoomToFocus(", "computeFocus("):
-        assert method in topo_js
-    # interfaces: in the focused path, and on every link once zoomed in
-    for needle in ("portLabel(", "shortPort(", "lbl-detail", "zoom-detail", "focus-label"):
-        assert needle in topo_js, needle
-    assert "focus-port" in app_js
-    # the tree is the default layout now
-    assert "saved === 'force' ? 'force' : 'tree'" in topo_js
-    for key in ("autoFocus", "rotate", "focusLabel", "focusAutoLabel", "focusClear",
-                "focusImpact", "focusNoTarget"):
-        assert len(re.findall(rf"^\s+{key}: '", i18n_js, re.M)) == 3, key
+def test_what_the_page_was_built_from_is_what_it_loads():
+    """
+    static/app is made from ui/src and committed, because a server has no
+    Node. A page that names a file which is not there shows nothing at all.
+    """
+    import subprocess
+
+    for page in STATIC.glob("*.html"):
+        for src in re.findall(r'(?:src|href)="(/static/[^"]+)"', page.read_text(encoding="utf-8")):
+            assert (STATIC / src.removeprefix("/static/")).is_file(), "%s: %s" % (page.name, src)
+    built = {p.name for p in (STATIC / "app").iterdir()}
+    for name in built:
+        if name.endswith(".js"):
+            for part in re.findall(r'from\s*["\']\./([\w.-]+)["\']', (STATIC / "app" / name).read_text(encoding="utf-8")):
+                assert part in built, "%s needs %s" % (name, part)
+    ignored = subprocess.run(["git", "check-ignore", *(str(STATIC / "app" / n) for n in built)],
+                             cwd=REPO, capture_output=True, text=True)
+    assert ignored.stdout == "", "these would not be committed: " + ignored.stdout
 
 
-def test_the_map_page_has_the_header_clock():
-    """The clock is an element of its own, outside the status pills: those
-    are written again with every refresh of the map, and a clock in there
-    would be torn down and rebuilt each time."""
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    app_js = (STATIC / "js" / "app.js").read_text(encoding="utf-8")
-    i18n_js = (STATIC / "js" / "i18n.js").read_text(encoding="utf-8")
-    assert re.search(r'id="ops-status"[^>]*></span>\s*<span class="hud-clock" id="hud-clock"', html)
-    assert html.index("/static/js/clock.js") < html.index("/static/js/app.js")
-    assert "HudClock.mount(document.getElementById('hud-clock'))" in app_js
-    for key in ("clockWeek", "clockDays", "clockTitle"):
-        found = re.findall(rf"^\s+{key}: '([^']*)'", i18n_js, re.M)
-        assert len(found) == 3, key
-        if key == "clockDays":
-            assert all(len(days.split(",")) == 7 for days in found)
+def test_a_browser_asks_for_the_pages_every_time():
+    """
+    The pages are made of files that belong together. A browser that keeps
+    some of them after an upgrade shows half of each version.
+    """
+    async def check():
+        async with await _client() as c:
+            seen = {}
+            for path in ("/", "/devices", "/static/app/map.js", "/static/js/i18n.js",
+                         "/static/css/style.css", "/static/vendor/d3-7.9.0.min.js"):
+                answer = await c.get(path)
+                assert answer.status_code == 200, path
+                again = await c.get(path, headers={"If-None-Match": answer.headers["etag"]})
+                seen[path] = (answer.headers["cache-control"], again.status_code)
+            return seen
+    seen = run(check())
+    vendor = seen.pop("/static/vendor/d3-7.9.0.min.js")
+    assert vendor == ("public, max-age=86400", 304)
+    assert {how for how, _ in seen.values()} == {"no-cache"}, seen
+    assert seen["/static/app/map.js"][1] == 304, "asking must stay cheap"

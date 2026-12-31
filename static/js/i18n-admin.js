@@ -19,6 +19,21 @@
         sourceLocal: ['Local', '本機', '本地'],
         sourceLdap: ['Directory', 'AD', 'AD'],
 
+        // Every page: the menu on a phone, the light that says whether the
+        // page follows the data, and a newer version of the pages
+        menu: ['Menu', '選單', '菜单'],
+        live: ['Live', '即時', '实时'],
+        connecting: ['Connecting', '連線中', '连接中'],
+        lost: ['Offline', '已斷線', '已断线'],
+        liveTitle: ['This page updates by itself as soon as something changes', '資料一有變動，這一頁會自動更新', '数据一有变动，这一页会自动更新'],
+        connectingTitle: ['Connecting to the server…', '正在連線到伺服器…', '正在连接服务器…'],
+        lostTitle: ['No connection to the server. What you see may be out of date; the page tries again by itself.', '連不到伺服器，畫面上的資料可能不是最新的。頁面會自動重試。', '连不到服务器，画面上的数据可能不是最新的。页面会自动重试。'],
+        serverUnreachable: ['Cannot reach the server', '連不到伺服器', '连不到服务器'],
+        newVersionReady: ['The system has been upgraded.', '系統已經升級。', '系统已经升级。'],
+        layoutLabel: ['Layout', '版面', '布局'],
+        rotateEvery: ['Change every', '切換間隔', '切换间隔'],
+        reloadPage: ['Reload', '重新載入', '重新加载'],
+
         // Login page
         loginTitle: ['Sign in', '登入', '登录'],
         username: ['Username', '帳號', '账号'],

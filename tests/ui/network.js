@@ -1,0 +1,117 @@
+/* A server for each worker, with the small network of collector.py: `test` from here has
+     net       the network itself: net.set('devices', { hostname: 'acc-01' }, { status: 'offline' }), as the collector writes it
+     open      a page of the application, signed in: await open('/devices', { as: 'viewer', lang: 'en', theme: 'light' })
+   A test fails when the page reports a mistake of its own. */
+const { spawn } = require('child_process');
+const fs = require('fs');
+const net = require('net');
+const os = require('os');
+const path = require('path');
+const { test: base, expect } = require('playwright/test');
+
+const ROOT = path.join(__dirname, '../..');
+const PYTHON = process.env.PYTHON || 'python3';
+const PASSWORD = 'Test-password-123';
+
+const freePort = () => new Promise((yes, no) => {
+  const s = net.createServer().once('error', no).listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => yes(port)); });
+});
+
+class Server {
+  async start() {
+    this.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'topomon-ui-'));
+    this.log = path.join(this.dir, 'server.log');
+    fs.mkdirSync(path.join(this.dir, 'data'));
+    this.env = { ...process.env, TZ: 'Asia/Taipei', DATABASE_URL: `sqlite+aiosqlite:///${this.dir}/app.db`, APP_DATA_DIR: path.join(this.dir, 'data'), APP_SECRET_KEY: '0'.repeat(64), PYTHONDONTWRITEBYTECODE: '1' };
+    [this.port, this.other] = [await freePort(), await freePort()];
+    this.url = `http://127.0.0.1:${this.port}`;
+    this.collector = this.run([path.join(__dirname, 'collector.py'), String(this.other)]);
+    await this.until(() => this.ask({ do: 'loud' }));
+    await this.startApp();
+  }
+
+  run(args) {
+    const out = fs.openSync(this.log, 'a');
+    return spawn(PYTHON, args, { cwd: ROOT, env: this.env, stdio: ['ignore', out, out] });
+  }
+
+  async startApp() {
+    this.app = this.run(['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(this.port)]);
+    await this.until(async () => { if (!(await fetch(this.url + '/health')).ok) throw new Error('not yet'); });
+  }
+
+  async stopApp() { await this.end(this.app); }
+
+  end(p) {
+    return new Promise(done => {
+      if (!p || p.exitCode !== null) return done();
+      p.once('exit', done);
+      p.kill('SIGTERM');
+    });
+  }
+
+  async stop() {
+    await Promise.all([this.end(this.app), this.end(this.collector)]);
+    fs.rmSync(this.dir, { recursive: true, force: true });
+  }
+
+  async until(work) {
+    const end = Date.now() + 25000;
+    for (;;) {
+      try { return await work(); } catch (e) {
+        if (Date.now() > end) throw new Error(`the server did not start: ${e}\n${fs.readFileSync(this.log, 'utf8')}`);
+        await new Promise(r => setTimeout(r, 100));
+      }
+    }
+  }
+
+  async ask(body) {
+    const answer = await fetch(`http://127.0.0.1:${this.other}/`, { method: 'POST', body: JSON.stringify(body) });
+    const data = await answer.json();
+    if (!answer.ok) throw new Error(data.error);
+    return data;
+  }
+
+  // -- what a test does to the network
+  reset() { return this.ask({ do: 'reset' }); }
+  set(table, where, values) { return this.ask({ do: 'set', table, where, values }); }
+  async add(table, values) { return (await this.ask({ do: 'add', table, values })).id; }
+  delete(table, where) { return this.ask({ do: 'delete', table, where }); }
+  async get(table, where = {}) { return (await this.ask({ do: 'get', table, where })).rows; }
+
+  /** The cookie of an account, once per worker */
+  async cookie(user) {
+    this.cookies ??= {};
+    if (!this.cookies[user]) {
+      const answer = await fetch(this.url + '/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'tests' }, body: JSON.stringify({ username: user, password: PASSWORD }) });
+      if (!answer.ok) throw new Error(await answer.text());
+      const [name, value] = answer.headers.getSetCookie()[0].split(';')[0].split('=');
+      this.cookies[user] = { name, value, url: this.url };
+    }
+    return this.cookies[user];
+  }
+}
+
+const test = base.extend({
+  server: [async ({}, use) => {
+    const s = new Server();
+    try { await s.start(); await use(s); } finally { await s.stop(); }
+  }, { scope: 'worker' }],
+
+  net: async ({ server }, use) => { await server.reset(); await use(server); },
+
+  open: async ({ net: server, context, page }, use) => {
+    const wrong = [];
+    context.on('weberror', e => wrong.push(String(e.error()?.stack || e.error())));
+    page.on('dialog', d => { wrong.push('alert: ' + d.message()); d.dismiss().catch(() => {}); });
+    await use(async (where, { as = 'admin', lang = 'zh-TW', theme = 'dark', on = page, store = {} } = {}) => {
+      if (as) await context.addCookies([await server.cookie(as)]);
+      await on.addInitScript(s => { for (const [k, v] of Object.entries(s)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, { language: lang, theme, ...store });
+      await on.goto(server.url + where);
+      return on;
+    });
+    expect(wrong, 'mistakes on the page').toEqual([]);
+  },
+});
+
+module.exports = { test, expect, PASSWORD };

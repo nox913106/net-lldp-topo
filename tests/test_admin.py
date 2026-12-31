@@ -93,13 +93,13 @@ def test_only_the_login_page_and_the_probes_are_public():
             return {p: (await c.get(p, headers={"Accept": "text/html"} if not (
                         p.startswith("/api/") or p.startswith("/static/")) else {})).status_code
                     for p in ("/", "/devices", "/admin", "/docs", "/api/v1/devices",
-                              "/api/v1/admin/users", "/static/js/app.js",
+                              "/api/v1/admin/users", "/static/app/map.js",
                               "/login", "/health", "/health/ready", "/api/v1/auth/info",
                               "/static/js/login.js", "/static/css/theme-tactical.css")}
     codes = run(check())
     for page in ("/", "/devices", "/admin", "/docs"):
         assert codes[page] == 303, page
-    for api in ("/api/v1/devices", "/api/v1/admin/users", "/static/js/app.js"):
+    for api in ("/api/v1/devices", "/api/v1/admin/users", "/static/app/map.js"):
         assert codes[api] == 401, api
     for public in ("/login", "/health", "/health/ready", "/api/v1/auth/info",
                    "/static/js/login.js", "/static/css/theme-tactical.css"):

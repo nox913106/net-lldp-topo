@@ -332,7 +332,113 @@
     box-shadow: var(--t-led-glow);
 }
 
-/* The status pills in the header (app.js fills them on the map page) */
+/* Whether the page follows the data (ui/src/live.js): green while it does */
+:root .live-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+}
+:root .live-dot i {
+    width: 8px;
+    height: 8px;
+    background: var(--t-ok);
+    color: var(--t-ok);
+    box-shadow: var(--t-led-glow);
+}
+:root .live-dot[data-state="connecting"] i { background: var(--t-warn); color: var(--t-warn); }
+:root .live-dot[data-state="lost"] { color: var(--t-crit); font-weight: 700; }
+:root .live-dot[data-state="lost"] i { background: var(--t-crit); color: var(--t-crit); }
+
+/* The pages behind one button, where they do not fit beside each other.
+   What of the map page's own can be read elsewhere on it goes first. */
+:root .nav-toggle { display: none; }
+@media (min-width: 1101px) and (max-width: 1599px) {
+    :root .live-dot[data-state="live"] > span { display: none; }
+}
+@media (max-width: 1100px) {
+    :root .nav-toggle {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        width: 40px;
+        height: 36px;
+        padding: 0 10px;
+        background: var(--t-well);
+        border: 1px solid var(--t-grid);
+        cursor: pointer;
+    }
+    :root .nav-toggle i { height: 2px; background: var(--t-ink); }
+    :root .header:has(.nav-toggle) {
+        position: relative;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 0.5rem 0.75rem;
+        padding: 0.5rem 0.75rem;
+    }
+    :root .nav-toggle ~ .nav { display: none; }
+    :root .nav-toggle ~ .nav.open {
+        display: flex;
+        flex-direction: column;
+        position: absolute;
+        top: 100%;
+        left: 0.75rem;
+        z-index: 1500;
+        min-width: 12rem;
+        background: var(--t-panel);
+        border: 1px solid var(--t-accent);
+    }
+    :root .nav-toggle ~ .nav .nav-item { padding: 0.8rem 1rem; }
+    :root .nav-toggle ~ .logo .logo-text::after { content: none; }
+    :root .nav-toggle ~ .header-actions { margin-left: auto; }
+    :root .nav-toggle ~ .user-menu { margin-left: 0; }
+    :root .topology-controls,
+    :root .controls-right { flex-wrap: wrap; gap: 0.5rem; }
+    :root .topology-controls { padding: 0.6rem 0.75rem; }
+    :root .topology-controls button { white-space: nowrap; }
+}
+@media (max-width: 760px) {
+    :root .nav-toggle ~ .user-menu { margin-left: auto; }
+    :root .nav-toggle ~ .header-actions {
+        order: 1;
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        margin-left: 0;
+    }
+    :root #last-update,
+    :root .live-dot[data-state="live"] > span { display: none; }
+}
+
+/* A word at the bottom of the page */
+:root .notices {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 3000;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+    max-width: min(28rem, calc(100vw - 2rem));
+}
+:root .notice {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.9rem;
+    background: var(--t-panel);
+    color: var(--t-ink);
+    border: 1px solid var(--t-accent);
+    border-left-width: 4px;
+    overflow-wrap: anywhere;
+}
+:root .notice.ok { border-color: var(--t-ok); }
+:root .notice.error { border-color: var(--t-crit); }
+:root .notice > button:not(.control-btn) { background: none; border: 0; color: var(--t-ink-2); font-size: 1.1rem; cursor: pointer; }
+
+/* The status pills in the header of the map page */
 :root .ops-status {
     display: inline-flex;
     gap: 0.4rem;
@@ -1282,3 +1388,35 @@
     color: var(--t-ink-2);
     white-space: nowrap;
 }
+
+/* ------------------------------------------ small parts of the Vue pages */
+
+:root .quiet { padding: 0.5rem; margin: 0; color: var(--t-ink-2); }
+:root .panel-alerts { max-height: 200px; overflow-y: auto; }
+:root .panel-alert {
+    padding: 0.5rem;
+    margin-bottom: 0.5rem;
+    background: var(--bg-tertiary);
+    border-left: 3px solid var(--warning);
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+:root .panel-alert.critical { border-left-color: var(--danger); }
+:root .panel-alert-type { font-weight: 500; font-size: 0.875rem; color: var(--text-primary); }
+:root .panel-more { margin-top: 1rem; }
+:root .panel-more .control-btn { display: block; width: 100%; text-align: center; }
+:root .hierarchy-status.head { margin-left: 0.5rem; vertical-align: middle; }
+:root .map-error {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    pointer-events: none;
+    color: var(--t-ink);
+}
+:root .map-error p { margin: 0; }
+:root .map-error button { pointer-events: auto; }
