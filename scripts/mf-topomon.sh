@@ -176,7 +176,7 @@ nginx_user() {
 # 驗過的組合。清單以外的系統不是「一定不行」，而是沒有人跑過 —— 尤其是
 # Python 版本：依賴是照 hash 鎖定的，某個版本的 Python 沒有對應的 wheel 時
 # 會在 ensure_venv 那一步失敗，而不是裝出一個半套的環境。
-SUPPORTED_OS="debian:12 debian:13 ubuntu:24.04"
+SUPPORTED_OS="debian:12 debian:13 ubuntu:24.04 ubuntu:26.04"
 
 check_host() {
     command -v apt-get >/dev/null 2>&1 || fail \
@@ -1429,7 +1429,7 @@ ${BOLD}mf-topomon${NC} —— LLDP/CDP 拓撲監控的安裝與維護（原生�
   ${BOLD}mf-topomon version${NC}             版本與路徑
   ${BOLD}mf-topomon uninstall [--purge]${NC} 移除服務（--purge 連資料與設定一起）
 
-第一次安裝（Debian 12 / 13、Ubuntu 24.04）：
+第一次安裝（Debian 12 / 13、Ubuntu 24.04 / 26.04）：
 
   curl -fsSL https://raw.githubusercontent.com/nox913106/net-lldp-topo/main/scripts/bootstrap.sh | sudo bash
 

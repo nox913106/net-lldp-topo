@@ -31,7 +31,7 @@ LLDP/CDP Topology Monitor - 網路拓撲監控系統
 
 ## 系統需求
 
-- Debian 12／13 或 Ubuntu 24.04（amd64）
+- Debian 12／13 或 Ubuntu 24.04／26.04（amd64）
 - 2 core / 4 GB 起（500 台約吃 24% CPU，見 [docs/PERFORMANCE.md](docs/PERFORMANCE.md)）
 - 連得到設備管理位址的 udp/161；要收 trap 再加 udp/162
 

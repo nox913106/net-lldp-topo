@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# mf-topomon 一行安裝（Debian 12 / 13、Ubuntu 24.04）
+# mf-topomon 一行安裝（Debian 12 / 13、Ubuntu 24.04 / 26.04）
 #
 #   curl -fsSL https://raw.githubusercontent.com/nox913106/net-lldp-topo/main/scripts/bootstrap.sh | sudo bash
 #

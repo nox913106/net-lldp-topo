@@ -618,3 +618,22 @@ def test_the_map_page_has_focus_and_rotation_wired_up():
     for key in ("autoFocus", "rotate", "focusLabel", "focusAutoLabel", "focusClear",
                 "focusImpact", "focusNoTarget"):
         assert len(re.findall(rf"^\s+{key}: '", i18n_js, re.M)) == 3, key
+
+
+def test_the_map_page_has_the_header_clock():
+    """The clock is an element of its own, outside the status pills: those
+    are drawn again with every refresh of the map, and the clock must neither
+    restart nor stutter when they are."""
+    header = (FRONTEND / "components" / "AppHeader.vue").read_text(encoding="utf-8")
+    clock = (FRONTEND / "components" / "HudClock.vue").read_text(encoding="utf-8")
+    i18n_js = (STATIC / "js" / "i18n.js").read_text(encoding="utf-8")
+    pills = re.search(r'<span class="ops-status">.*?\n      </span>\n(.*?)\n', header, re.S)
+    assert pills and pills.group(1).strip() == '<HudClock v-if="onMap" />'
+    assert 'id="hud-clock"' in clock
+    # It runs sixty times a second, so leaving the page has to stop it
+    assert "cancelAnimationFrame(frame)" in clock[clock.index("onUnmounted(() =>"):]
+    for key in ("clockWeek", "clockDays", "clockTitle"):
+        found = re.findall(rf"^\s+{key}: '([^']*)'", i18n_js, re.M)
+        assert len(found) == 3, key
+        if key == "clockDays":
+            assert all(len(days.split(",")) == 7 for days in found)

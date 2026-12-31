@@ -19,6 +19,7 @@ static/js/i18n.js was written for pages that then went on to hard-code
 their English anyway, so here we check the other direction too: that every
 key the pages ask for exists, in all three languages.
 """
+import hashlib
 import json
 import pathlib
 import re
@@ -133,6 +134,19 @@ def test_what_is_bundled_is_pinned_and_ships_its_licence():
     assert "Permission to use, copy, modify" in licences
     unpinned = [name for name, item in lock.items() if name and not item.get("integrity")]
     assert not unpinned, "installed without a checksum: %s" % unpinned
+
+
+def test_every_font_the_theme_asks_for_ships_and_is_the_one_we_recorded():
+    fonts = STATIC / "vendor" / "fonts"
+    asked = set(re.findall(r'url\("/static/vendor/fonts/([^"]+)"\)',
+                           read(STATIC / "css" / "theme-tactical.css")))
+    recorded = dict(re.findall(r"^\| `([\w.-]+\.woff2)` \|.*`([0-9a-f]{64})` \|$",
+                               read(STATIC / "vendor" / "README.md"), re.M))
+    assert asked == set(recorded) == {p.name for p in fonts.glob("*.woff2")}
+    for name, digest in recorded.items():
+        assert hashlib.sha256((fonts / name).read_bytes()).hexdigest() == digest, name
+        family = name.split("-latin-")[0]
+        assert "SIL Open Font License" in read(fonts / ("LICENSE.%s" % family))
 
 
 # -- the language switch ---------------------------------------------------

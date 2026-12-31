@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import HudClock from './HudClock.vue'
 import { clockTime } from '../core/format.js'
 import { t } from '../core/i18n.js'
 import { live } from '../core/live.js'
@@ -8,6 +9,7 @@ import { mapStatus } from '../core/map-status.js'
 import { ROLE_KEY, logout, me } from '../core/session.js'
 
 const route = useRoute()
+const onMap = computed(() => route.name === 'topology')
 
 const PAGES = ['topology', 'devices', 'alerts', 'groups', 'settings']
 const pages = computed(() => PAGES.map(name => ({ name, label: t(name) }))
@@ -20,25 +22,15 @@ const LIVE = {
 }
 const connection = computed(() => {
   const [level, label, title] = LIVE[live.state]
-  return { level, label: t(label), title: t(title) }
+  const updated = onMap.value && clockTime(mapStatus.updated)
+  return { level, label: t(label), title: t(title) + (updated ? `\n${t('lastUpdate')}: ${updated}` : '') }
 })
 
-const onMap = computed(() => route.name === 'topology')
-const now = ref('')
-const tick = () => { now.value = new Date().toLocaleTimeString([], { hour12: false }) }
 
 const menuOpen = ref(false)
 const closeMenu = () => { menuOpen.value = false }
-let timer = null
-onMounted(() => {
-  tick()
-  timer = setInterval(tick, 1000)
-  document.addEventListener('click', closeMenu)
-})
-onUnmounted(() => {
-  clearInterval(timer)
-  document.removeEventListener('click', closeMenu)
-})
+onMounted(() => document.addEventListener('click', closeMenu))
+onUnmounted(() => document.removeEventListener('click', closeMenu))
 </script>
 
 <template>
@@ -53,18 +45,18 @@ onUnmounted(() => {
     </nav>
     <div class="header-actions">
       <!-- What a wall screen is glanced at for: how many devices on this map
-           answer, how many alerts are open, and the time -->
+           answer, how many alerts are open, whether this is live, the time -->
       <span class="ops-status">
         <template v-if="onMap">
           <span v-if="mapStatus.total != null" class="ops-pill" :class="mapStatus.online < mapStatus.total ? 'crit' : 'ok'">
             <i></i>{{ mapStatus.online }}/{{ mapStatus.total }} {{ t('online') }}</span>
           <span v-if="mapStatus.alerts != null" class="ops-pill" :class="mapStatus.alerts ? 'crit' : 'quiet'">
             <i></i>{{ mapStatus.alerts }} {{ t('activeAlerts') }}</span>
-          <span class="ops-pill clock">{{ now }}</span>
         </template>
         <span class="ops-pill" :class="connection.level" :title="connection.title"
           :data-live="live.state" role="status"><i></i>{{ connection.label }}</span>
       </span>
+      <HudClock v-if="onMap" />
       <span v-if="onMap" class="last-update">{{ t('lastUpdate') }}: {{ clockTime(mapStatus.updated) || '--' }}</span>
     </div>
     <div v-if="me" class="user-menu">

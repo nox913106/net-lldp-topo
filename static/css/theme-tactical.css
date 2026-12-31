@@ -14,8 +14,9 @@
  *             that mean the same thing everywhere: green answers, amber look
  *             at this, red down
  *   type      Chakra Petch for headings and numbers, JetBrains Mono for
- *             labels and data. Both ship in static/vendor/fonts/ - the
- *             air-gap rule (tests/test_static_assets.py) covers fonts too.
+ *             labels and data, Orbitron for the header clock alone. They
+ *             ship in static/vendor/fonts/ - the air-gap rule
+ *             (tests/test_static_assets.py) covers fonts too.
  *             Chinese falls back to the system's Noto Sans TC.
  *   panels    a 1px grid-line frame and reticle brackets on all four
  *             corners, drawn with background gradients so no page needs
@@ -57,6 +58,14 @@
     font-weight: 700;
     font-display: swap;
     src: url("/static/vendor/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Orbitron";
+    font-style: normal;
+    font-weight: 900;
+    font-display: swap;
+    src: url("/static/vendor/fonts/orbitron-latin-900-normal.woff2") format("woff2");
 }
 
 /* ---------------------------------------------------------------- palettes */
@@ -328,7 +337,6 @@
     display: inline-flex;
     gap: 0.4rem;
     align-items: center;
-    margin-right: 0.8rem;
 }
 
 :root .ops-status:empty { display: none; }
@@ -355,7 +363,120 @@
 :root .ops-pill.ok { background: var(--t-ok-bg); border-color: var(--t-ok); color: var(--t-ok); }
 :root .ops-pill.crit { background: var(--t-crit-bg); border-color: var(--t-crit); color: var(--t-crit); }
 :root .ops-pill.quiet { color: var(--t-ink-2); }
-:root .ops-pill.clock { font-variant-numeric: tabular-nums; letter-spacing: 0.08em; }
+
+/* ---------------------------------------------------------- header clock */
+
+/* 00:00:00.000 in striped phosphor digits, the date beside it (HudClock.vue).
+   The same readout as the tool table's, so the two read as one family. */
+:root .hud-clock {
+    --hud-ink: #F2FBFF;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: 0.8rem;
+    letter-spacing: 0;
+    white-space: nowrap;
+    user-select: none;
+    cursor: default;
+}
+
+:root .hud-time {
+    display: inline-flex;
+    align-items: baseline;
+    font: 900 23px/1 "Orbitron", var(--t-mono);
+}
+
+/* The glow is on each part, not on the whole readout: the milliseconds
+   change every frame, and only their own small area is drawn again */
+:root .hud-main,
+:root .hud-ms {
+    display: inline-flex;
+    align-items: baseline;
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--t-accent) 85%, transparent))
+            drop-shadow(0 0 9px color-mix(in srgb, var(--t-accent) 45%, transparent));
+}
+
+:root .hud-ms {
+    --hud-ink: var(--t-accent);
+    margin-left: 1px;
+    font-size: 0.62em;
+    will-change: transform;
+}
+
+/* One character: scan lines cut through the glyph itself */
+:root .hud-c {
+    position: relative;
+    display: inline-block;
+    width: 0.86em;
+    text-align: center;
+    color: transparent;
+    background: repeating-linear-gradient(to bottom, var(--hud-ink) 0 2px, transparent 2px 3px);
+    -webkit-background-clip: text;
+    background-clip: text;
+}
+:root .hud-c.sep { width: 0.36em; }
+:root .hud-ms .hud-c {
+    width: 0.9em;
+    background-image: repeating-linear-gradient(to bottom, var(--hud-ink) 0 1.5px, transparent 1.5px 2.3px);
+}
+:root .hud-ms .hud-c.sep { width: 0.4em; }
+
+/* The zero is slashed, bottom left to top right */
+:root .hud-c.zero::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0.14em;
+    height: 0.74em;
+    transform: translate(-50%, -54%) rotate(38deg);
+    background: repeating-linear-gradient(to bottom, var(--hud-ink) 0 2px, transparent 2px 3px);
+}
+
+/* The decimal point is a solid square: a striped dot would vanish */
+:root .hud-ms .hud-c.dot { background: none; }
+:root .hud-c.dot::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0.04em;
+    width: 0.2em;
+    height: 0.2em;
+    transform: translateX(-50%);
+    background: var(--hud-ink);
+}
+
+:root .hud-date {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 3px;
+    font-family: var(--t-mono);
+    line-height: 1.1;
+}
+:root .hud-ymd { font-size: 13.5px; font-weight: 700; letter-spacing: 0.01em; color: var(--t-ink); }
+:root .hud-week { font-size: 11px; color: var(--t-ink-2); }
+
+:root[data-theme="light"] .hud-clock { --hud-ink: var(--t-accent); }
+:root[data-theme="light"] .hud-ms { --hud-ink: color-mix(in srgb, var(--t-accent) 70%, var(--t-ink)); }
+:root[data-theme="light"] .hud-main,
+:root[data-theme="light"] .hud-ms {
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--t-accent) 30%, transparent));
+}
+
+/* The header has no room to spare. As it narrows the date goes first, then
+   the milliseconds, and last the digits shrink to what the old plain clock
+   took. English labels are longer, so there each step comes sooner. */
+@media (max-width: 1639px) { :root .hud-date { display: none; } }
+@media (max-width: 1519px) { :root .hud-ms { display: none; } }
+@media (max-width: 1439px) { :root .hud-time { font-size: 15px; } }
+@media (max-width: 1859px) { :root .hud-clock[data-lang="en"] .hud-date { display: none; } }
+@media (max-width: 1759px) { :root .hud-clock[data-lang="en"] .hud-ms { display: none; } }
+@media (max-width: 1699px) { :root .hud-clock[data-lang="en"] .hud-time { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { :root .hud-ms { display: none; } }
+/* "Last update" makes room for the lamp that says whether this is live, which
+   answers the same question; hovering the lamp still shows the time. */
+@media (max-width: 1439px) { :root .header-actions .last-update { display: none; } }
+@media (max-width: 1919px) { :root .hud-clock[data-lang="en"] ~ .last-update { display: none; } }
 
 /* ---------------------------------------------------------------- controls */
 
