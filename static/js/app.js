@@ -57,6 +57,7 @@ class App {
 
         // Set up event listeners
         this.setupEventListeners();
+        HudClock.mount(document.getElementById('hud-clock'));
 
         // Load initial data
         await this.loadTopology();
@@ -337,8 +338,8 @@ class App {
     }
 
     // The status line in the header: how many of the devices on this map
-    // answer, how many alerts are open, and the time - the three things a
-    // wall screen is glanced at for.
+    // answer and how many alerts are open. With the clock beside it
+    // (clock.js), the three things a wall screen is glanced at for.
     renderOpsStatus() {
         const el = document.getElementById('ops-status');
         if (!el) return;
@@ -352,17 +353,7 @@ class App {
             const level = c.alerts ? 'crit' : 'quiet';
             parts.push(`<span class="ops-pill ${level}"><i></i>${c.alerts} ${escapeHtml(t('activeAlerts'))}</span>`);
         }
-        parts.push('<span class="ops-pill clock" id="ops-clock"></span>');
         el.innerHTML = parts.join('');
-        this.tickOpsClock();
-        if (!this.opsClockTimer) {
-            this.opsClockTimer = setInterval(() => this.tickOpsClock(), 1000);
-        }
-    }
-
-    tickOpsClock() {
-        const el = document.getElementById('ops-clock');
-        if (el) el.textContent = new Date().toLocaleTimeString([], { hour12: false });
     }
 
     // A 20-segment bar for one percentage, lit up to the value: green, amber

@@ -97,6 +97,19 @@ def test_the_server_serves_the_vendored_directory():
     assert hashlib.sha256(response.content).hexdigest() == D3_SHA256
 
 
+def test_every_font_the_theme_asks_for_ships_and_is_the_one_we_recorded():
+    fonts = STATIC / "vendor" / "fonts"
+    asked = set(re.findall(r'url\("/static/vendor/fonts/([^"]+)"\)',
+                           read(STATIC / "css" / "theme-tactical.css")))
+    recorded = dict(re.findall(r"^\| `([\w.-]+\.woff2)` \|.*`([0-9a-f]{64})` \|$",
+                               read(STATIC / "vendor" / "README.md"), re.M))
+    assert asked == set(recorded) == {p.name for p in fonts.glob("*.woff2")}
+    for name, digest in recorded.items():
+        assert hashlib.sha256((fonts / name).read_bytes()).hexdigest() == digest, name
+        family = name.split("-latin-")[0]
+        assert "SIL Open Font License" in read(fonts / ("LICENSE.%s" % family))
+
+
 # -- the language switch ---------------------------------------------------
 
 

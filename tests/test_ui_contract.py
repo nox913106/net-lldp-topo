@@ -565,3 +565,20 @@ def test_the_map_page_has_focus_and_rotation_wired_up():
     for key in ("autoFocus", "rotate", "focusLabel", "focusAutoLabel", "focusClear",
                 "focusImpact", "focusNoTarget"):
         assert len(re.findall(rf"^\s+{key}: '", i18n_js, re.M)) == 3, key
+
+
+def test_the_map_page_has_the_header_clock():
+    """The clock is an element of its own, outside the status pills: those
+    are written again with every refresh of the map, and a clock in there
+    would be torn down and rebuilt each time."""
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    app_js = (STATIC / "js" / "app.js").read_text(encoding="utf-8")
+    i18n_js = (STATIC / "js" / "i18n.js").read_text(encoding="utf-8")
+    assert re.search(r'id="ops-status"[^>]*></span>\s*<span class="hud-clock" id="hud-clock"', html)
+    assert html.index("/static/js/clock.js") < html.index("/static/js/app.js")
+    assert "HudClock.mount(document.getElementById('hud-clock'))" in app_js
+    for key in ("clockWeek", "clockDays", "clockTitle"):
+        found = re.findall(rf"^\s+{key}: '([^']*)'", i18n_js, re.M)
+        assert len(found) == 3, key
+        if key == "clockDays":
+            assert all(len(days.split(",")) == 7 for days in found)
