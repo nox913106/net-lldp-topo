@@ -292,6 +292,19 @@ def test_what_a_reboot_interrupted_is_closed_before_the_next_job():
     assert body.index("flock 9") < body.index("close_unfinished") < body.index("RUNNER_HELPER take")
 
 
+def test_a_few_jobs_in_a_row_do_not_switch_the_runner_off():
+    """
+    Five starts in ten seconds is systemd's default. The sixth (someone
+    deleting old backups one after the other) failed the path unit, and no
+    job was done again until the machine was restarted.
+    """
+    unit = (ROOT / "deploy" / "systemd" / "mf-topomon-runner.service").read_text()
+    section = unit[unit.index("[Unit]"):unit.index("[Service]")]
+    seconds, starts = (int(re.search(rf"^{name}=(\d+)$", section, re.M).group(1))
+                       for name in ("StartLimitIntervalSec", "StartLimitBurst"))
+    assert starts / seconds >= 1 and seconds > 0
+
+
 def test_what_was_interrupted_is_closed_without_waiting_for_a_next_job():
     """
     The back office refuses a second job while one is running, so waiting for

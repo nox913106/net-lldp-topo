@@ -6,6 +6,11 @@
 Description=mf-topomon: privileged jobs requested from the back office
 Documentation=https://github.com/nox913106/net-lldp-topo
 After=postgresql.service
+# 每個工作啟動一次。systemd 預設 10 秒內只准 5 次，超過就連 path 單元一起停掉，
+# 之後的工作都不會做 —— 連刪幾份舊備份就會碰到。仍留一個上限：請求檔拿不走的
+# 時候，才不會一直重來
+StartLimitIntervalSec=60
+StartLimitBurst=60
 
 [Service]
 Type=oneshot
