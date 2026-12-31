@@ -26,6 +26,7 @@ from app.core import live
 from app.core.clock import utcnow
 from app.db import changes
 from app.db.database import async_session_maker, engine, init_db
+from app.models.admin import UserSession
 from app.models.alert import Alert
 from app.models.device import Device
 from app.models.group import DeviceGroup
@@ -130,9 +131,19 @@ def test_the_bulk_writers_are_noticed_too():
             await db.execute(text("UPDATE devices SET model = 'x'"))
             changes.mark(db, "devices")
 
-        return [await _announced(w) for w in (fast_loop, adding, removing, reading, raw)]
+        # Every request refreshes the session's idle timer: not news. Ending
+        # one is.
+        async def looking_at_a_page(db):
+            await db.execute(update(UserSession).values(last_seen_at=utcnow()))
 
-    assert run(scenario()) == [{"devices"}, {"groups"}, {"groups"}, set(), {"devices"}]
+        async def logging_out(db):
+            await db.execute(delete(UserSession).where(UserSession.id == -1))
+
+        return [await _announced(w) for w in (
+            fast_loop, adding, removing, reading, raw, looking_at_a_page, logging_out)]
+
+    assert run(scenario()) == [
+        {"devices"}, {"groups"}, {"groups"}, set(), {"devices"}, set(), {"accounts"}]
 
 
 def test_a_rollback_announces_nothing():
@@ -305,15 +316,16 @@ def test_a_commit_in_another_process_reaches_the_browser(server):
     assert arrived - committed < (1.5 if POSTGRES else 3.5)
 
 
-def test_logging_out_ends_the_stream(server, monkeypatch):
+def test_logging_out_ends_the_stream(server):
+    """At once, not at the next 30-second check: the page behind it still shows the network"""
     base, _ = server
     cookies = _login(base)
     stream = Stream(base, cookies)
     stream.wait(lambda n, d: n == "hello")
+    asked = time.monotonic()
     r = httpx.post(base + "/api/v1/auth/logout", cookies=cookies, headers={"X-Requested-With": "t"})
     assert r.status_code == 200
-    # The stream asks every 30 s; the check itself, without the wait:
-    assert run(live._still_logged_in(cookies["mft_session"])) is False
+    assert stream.wait(lambda n, d: n == "logout") - asked < 5
 
 
 def test_watching_does_not_keep_a_session_alive():
@@ -321,7 +333,7 @@ def test_watching_does_not_keep_a_session_alive():
 
     from app.core import auth
     from app.core.passwords import token_hash
-    from app.models.admin import User, UserSession
+    from app.models.admin import User
 
     async def scenario():
         await init_db()

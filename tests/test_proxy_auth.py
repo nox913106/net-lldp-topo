@@ -246,8 +246,8 @@ def test_the_api_docs_need_it_too(proxy):
 def test_the_static_files_behind_the_login_need_it(proxy):
     """Only what the login page itself needs is public."""
     _, https = proxy
-    assert call(f"https://127.0.0.1:{https}/static/js/app.js")[0] == 401
-    assert call(f"https://127.0.0.1:{https}/static/devices.html")[0] in (303, 401)
+    assert call(f"https://127.0.0.1:{https}/static/app/THIRD-PARTY-LICENSES.txt")[0] == 401
+    assert call(f"https://127.0.0.1:{https}/static/app/index.html")[0] in (303, 401)
     assert call(f"https://127.0.0.1:{https}/static/js/login.js")[0] == 200
     assert call(f"https://127.0.0.1:{https}/login")[0] == 200
 

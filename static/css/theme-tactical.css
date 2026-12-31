@@ -323,7 +323,7 @@
     box-shadow: var(--t-led-glow);
 }
 
-/* The status pills in the header (app.js fills them on the map page) */
+/* The status pills in the header (filled on the map page) */
 :root .ops-status {
     display: inline-flex;
     gap: 0.4rem;
@@ -495,7 +495,7 @@
 }
 
 /* The plate each device sits on: a square in the panel colour, framed in
-   the device's status ink. Drawn by topology.js, coloured here. */
+   the device's status ink. Drawn by frontend/src/topology/graph.js, coloured here. */
 :root .node-plate {
     fill: var(--t-panel);
     stroke: var(--t-ok);
@@ -505,7 +505,7 @@
 :root .node.status-unknown .node-plate,
 :root .node.status-discovered .node-plate { stroke: var(--t-reticle); }
 
-/* Device icons (topology.js): drawn in currentColor, so one colour per
+/* Device icons (graph.js): drawn in currentColor, so one colour per
    status covers every part of every icon */
 :root .node foreignObject { color: var(--t-ok); overflow: visible; }
 :root .node.status-offline foreignObject { color: var(--t-crit); }
@@ -655,7 +655,7 @@
     margin-bottom: 4px;
 }
 
-/* 20-segment meters for CPU and memory (app.js draws them) */
+/* 20-segment meters for CPU and memory (SegMeter.vue) */
 :root .seg-meters {
     display: grid;
     gap: 0.75rem;

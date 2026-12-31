@@ -9,7 +9,7 @@ import { API_BASE, apiRequest, patient } from '../core/api.js'
 import { openDialogs } from '../core/dialogs.js'
 import { alertType, clockTime } from '../core/format.js'
 import { t } from '../core/i18n.js'
-import { useLive } from '../core/live.js'
+import { useLive, WALL_POLL } from '../core/live.js'
 import { mapStatus } from '../core/map-status.js'
 import { getPref, setPref } from '../core/prefs.js'
 import { notifyAlerts } from '../core/sound.js'
@@ -86,7 +86,7 @@ const refreshMap = useLive(['devices', 'links', 'alerts', 'groups', 'metrics'], 
   } finally {
     if (ctx.current()) loading.value = false
   }
-}, { every: 60 })
+}, { every: 60, everyLive: WALL_POLL })
 
 async function showView(nextView, nextGroup = null, options = {}) {
   view.value = nextView
@@ -121,7 +121,7 @@ useLive(['alerts'], async ctx => {
   alerts.value = data.alerts
   mapStatus.alerts = data.alerts.length
   notifyAlerts(data.alerts)
-}, { every: 60 })
+}, { every: 60, everyLive: WALL_POLL })
 
 // -- the side panel -------------------------------------------------------------
 

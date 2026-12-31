@@ -3,13 +3,15 @@
 # The point of reference is the outage this project already had: a deployed
 # v1.x stopped seeing any LLDP neighbour because pysnmp's asyncio entry points
 # moved underneath an unpinned install, and it failed *silently* - zero rows,
-# no exception, an empty topology (docs/TROUBLESHOOTING_LLDP.md). So the three
+# no exception, an empty topology (docs/TROUBLESHOOTING_LLDP.md). So the four
 # jobs below are, in order of how much they actually buy:
 #
 #   test       - walks a real SNMP agent and asserts on row counts, and
 #                runs the shipped nginx config to prove the management
 #                interface still asks for a password
 #   lock       - the lockfiles still match what a human wrote in the .in files
+#   frontend   - static/app, which is committed because the servers have no
+#                Node, is what frontend/ builds into
 #   typecheck  - names that no longer exist, before anything is run
 #
 # The test job runs twice, against SQLite and against a real PostgreSQL. That
@@ -30,6 +32,7 @@ env:
   # different check than the one that passed yesterday.
   PIP_TOOLS_VERSION: "7.6.2"
   PYRIGHT_VERSION: "1.1.414"
+  NODE_VERSION: "22"
 
 jobs:
   test:
@@ -108,6 +111,37 @@ jobs:
           REQUIRE_SNMPSIM: "1"
           DATABASE_URL: ${{ matrix.database_url }}
         run: pytest
+
+  frontend:
+    name: the committed interface is the one in the sources
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install exactly what the lockfile says
+        # No install scripts: nothing in here needs one, and it is the usual
+        # way for a compromised package to run on somebody else's machine
+        run: npm ci --ignore-scripts
+        working-directory: frontend
+
+      - name: Build
+        run: npm run build
+        working-directory: frontend
+
+      - name: The build must not have moved
+        run: |
+          git add --intent-to-add static/app
+          if ! git diff --exit-code --stat -- static/app; then
+            echo
+            echo "static/app is not what frontend/ builds into. Run:"
+            echo "  cd frontend && npm ci && npm run build"
+            echo "and commit static/app together with the sources."
+            exit 1
+          fi
 
   lock:
     name: lockfiles are current

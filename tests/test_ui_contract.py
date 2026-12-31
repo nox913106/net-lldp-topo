@@ -42,7 +42,19 @@ from app.models.device import Device
 from app.models.group import DeviceGroup, DeviceGroupMember
 from app.models.link import MergedLink, RawLink
 
-STATIC = pathlib.Path(__file__).resolve().parent.parent / "static"
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+STATIC = ROOT / "static"
+# The interface is written here and built into static/app. The build shortens
+# every name, so it is the source that can be read; that the two belong
+# together is the `frontend` job in .github/workflows/ci.yml.
+FRONTEND = ROOT / "frontend" / "src"
+
+
+def _sources():
+    """(name, text) of everything a page is made of, the login page included"""
+    files = [p for p in FRONTEND.rglob("*") if p.suffix in (".vue", ".js")]
+    files += [STATIC / "login.html", *(STATIC / "js").glob("*.js")]
+    return [(p.name, p.read_text(encoding="utf-8")) for p in sorted(files)]
 
 
 def run(coro):
@@ -56,22 +68,24 @@ def _calls_in(text):
     """(METHOD, /api/v1/path/{}) for each fetch()/apiRequest() in a page"""
     calls = []
     pattern = re.compile(
-        r"(?:fetch|apiRequest)\(\s*`\$\{(?:API_BASE|this\.apiBase)\}([^`]*)`"
+        r"(?:fetch|apiRequest|EventSource)\(\s*`\$\{(?:API_BASE|this\.apiBase)\}([^`]*)`"
     )
     for match in pattern.finditer(text):
         path = match.group(1).split("?")[0]
         path = re.sub(r"\$\{[^}]*\}", "{}", path)
         # The options follow the URL: {method: 'PUT'} or apiJson('PUT', ...).
-        # Only as far as the end of the statement, so the next call's method
-        # is not picked up for this one.
-        tail = text[match.end():match.end() + 400].split(";")[0]
-        method = re.search(r"method:\s*'([A-Z]+)'|apiJson\('([A-Z]+)'", tail)
+        # Only as far as the parenthesis that closes this call, so the next
+        # call's method is not picked up for this one.
+        depth, end = 1, match.end()
+        while depth and end < len(text):
+            depth += {"(": 1, ")": -1}.get(text[end], 0)
+            end += 1
+        options = text[match.end():end]
+        method = re.search(r"method:\s*'([A-Z]+)'|apiJson\('([A-Z]+)'", options)
         if method:
             calls.append(((method.group(1) or method.group(2)), "/api/v1" + path))
-        elif re.search(r"\bmethod\b", tail):
-            # `method` is a variable: the page picks PUT or POST at run time
-            for verb in re.findall(r"'(PUT|POST)'", text[max(0, match.start() - 600):match.end() + 400]):
-                calls.append((verb, "/api/v1" + path))
+        elif re.search(r"\bmethod\b|apiJson", options):
+            raise AssertionError("cannot tell the method of the call to %s; write it out" % path)
         else:
             calls.append(("GET", "/api/v1" + path))
     return calls
@@ -87,17 +101,23 @@ def _routes():
 
 def test_every_api_call_a_page_makes_has_a_route():
     routes = _routes()
-    made = []
-    for page in sorted(STATIC.rglob("*")):
-        if page.suffix in (".html", ".js") and "vendor" not in page.parts:
-            for call in _calls_in(page.read_text(encoding="utf-8")):
-                made.append((page.name, call))
+    made = [(name, call) for name, text in _sources() for call in _calls_in(text)]
 
-    # If this finds nothing the regex has stopped matching how the pages
-    # call the API, and the test would pass having checked nothing.
-    assert len(made) >= 25, "found only %d API calls in static/" % len(made)
+    # If this finds too little the regex has stopped matching how the pages
+    # call the API, and the test would pass having checked nothing. Every
+    # mention of API_BASE inside a template string is a call it should have
+    # seen, except the one plain download link.
+    mentions = sum(text.count("`${API_BASE}/") for _, text in _sources())
+    assert mentions >= 60
+    assert len(made) >= mentions - 1, "%d of %d API calls were understood" % (len(made), mentions)
 
-    missing = sorted({(name, call) for name, call in made if call not in routes})
+    def exists(call):
+        method, path = call
+        # /admin/settings/ldap is answered by /admin/settings/{section}
+        return any(method == verb and re.fullmatch(re.escape(route).replace(r"\{\}", "[^/]+"), path)
+                   for verb, route in routes)
+
+    missing = sorted({(name, call) for name, call in made if not exists(call)})
     assert missing == [], (
         "these pages call an endpoint that does not exist:\n  "
         + "\n  ".join("%s: %s %s" % (name, method, path) for name, (method, path) in missing)
@@ -106,12 +126,11 @@ def test_every_api_call_a_page_makes_has_a_route():
 
 def test_the_calls_that_were_broken_are_among_the_ones_checked():
     """So that the test above is known to cover the cases it was written for"""
-    made = set()
-    for page in STATIC.rglob("*.html"):
-        made.update(_calls_in(page.read_text(encoding="utf-8")))
+    made = {call for _, text in _sources() for call in _calls_in(text)}
     assert ("POST", "/api/v1/snmp/test") in made
     assert ("PUT", "/api/v1/groups/{}") in made
     assert ("POST", "/api/v1/settings") in made
+    assert ("GET", "/api/v1/events") in made
 
 
 def test_no_page_reports_success_without_asking_the_server():
@@ -119,12 +138,29 @@ def test_no_page_reports_success_without_asking_the_server():
     Two buttons used to answer "saved (demo)" and "connection test: success
     (demo)" from a function that called nothing.
     """
-    for page in STATIC.glob("*.html"):
-        text = page.read_text(encoding="utf-8")
-        assert "(demo)" not in text, "%s still has a demo stub" % page.name
+    for name, text in _sources():
+        assert "(demo)" not in text, "%s still has a demo stub" % name
         assert "snmp_allowed_subnets" not in text, (
-            "%s keeps the SNMP settings in localStorage again" % page.name
+            "%s keeps the SNMP settings in localStorage again" % name
         )
+
+
+def test_every_topic_a_page_listens_for_is_one_the_server_sends():
+    """
+    A misspelt topic raises nothing on either side: the page simply never
+    refreshes, except on its slow timer.
+    """
+    from app.db.changes import ALL_TOPICS
+
+    listened = {}
+    for name, text in _sources():
+        for topics in re.findall(r"\b(?:useLive|useTab)\(\s*\[([^\]]*)\]", text):
+            listened.setdefault(name, set()).update(re.findall(r"'(\w+)'", topics))
+    assert len(listened) >= 10, "the parser found only %s" % sorted(listened)
+    unknown = {name: topics - ALL_TOPICS for name, topics in listened.items() if topics - ALL_TOPICS}
+    assert not unknown
+    # And nothing is announced that no page would act on
+    assert set().union(*listened.values()) == set(ALL_TOPICS)
 
 
 # -- behaviour the calls rely on ---------------------------------------------
@@ -543,25 +579,42 @@ def test_a_timestamp_written_now_is_now_in_the_database():
     assert stored.tzinfo is not None, "timestamps come back aware on every database"
 
 
+def test_a_wall_display_outlives_the_shortest_idle_limit():
+    """
+    With changes pushed, the map only asks by itself on a slow timer. On a
+    quiet night that was every five minutes, against an idle limit that can be
+    set to five minutes: the screen on the wall ended up at the login page.
+    """
+    from app.core.sysconf import AuthSettings
+
+    shortest = next(m.ge for m in AuthSettings.model_fields["idle_minutes"].metadata if hasattr(m, "ge"))
+    live_js = (FRONTEND / "core" / "live.js").read_text(encoding="utf-8")
+    every = int(re.search(r"WALL_POLL = (\d+)", live_js).group(1))
+    assert every * 2 < shortest * 60
+    for page in ("TopologyPage.vue", "AlertsPage.vue"):
+        assert "everyLive: WALL_POLL" in (FRONTEND / "pages" / page).read_text(encoding="utf-8")
+
+
 def test_the_map_page_has_focus_and_rotation_wired_up():
     """The focus bar, auto focus and rotation controls are on the page, the
     script looks for offline devices through a route that filters on it,
     and every new string exists in all three languages."""
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    app_js = (STATIC / "js" / "app.js").read_text(encoding="utf-8")
-    topo_js = (STATIC / "js" / "topology.js").read_text(encoding="utf-8")
+    html = (FRONTEND / "pages" / "TopologyPage.vue").read_text(encoding="utf-8")
+    bar = (FRONTEND / "components" / "FocusBar.vue").read_text(encoding="utf-8")
+    topo_js = (FRONTEND / "topology" / "graph.js").read_text(encoding="utf-8")
     i18n_js = (STATIC / "js" / "i18n.js").read_text(encoding="utf-8")
-    for element in ('id="focus-bar"', 'id="autofocus-btn"', 'id="rotate-btn"', 'id="rotate-interval"'):
+    for element in ('<FocusBar', 'id="autofocus-btn"', 'id="rotate-btn"', 'id="rotate-interval"'):
         assert element in html
-    assert "/devices?status=offline" in app_js
+    assert 'id="focus-bar"' in bar
+    assert "/devices?status=offline" in html
     for method in ("focusOn(", "clearFocus(", "zoomToFocus(", "computeFocus("):
         assert method in topo_js
     # interfaces: in the focused path, and on every link once zoomed in
     for needle in ("portLabel(", "shortPort(", "lbl-detail", "zoom-detail", "focus-label"):
         assert needle in topo_js, needle
-    assert "focus-port" in app_js
+    assert "focus-port" in bar
     # the tree is the default layout now
-    assert "saved === 'force' ? 'force' : 'tree'" in topo_js
+    assert "getPref('topologyLayout', 'tree')" in topo_js
     for key in ("autoFocus", "rotate", "focusLabel", "focusAutoLabel", "focusClear",
                 "focusImpact", "focusNoTarget"):
         assert len(re.findall(rf"^\s+{key}: '", i18n_js, re.M)) == 3, key

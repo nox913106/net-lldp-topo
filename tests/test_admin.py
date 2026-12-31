@@ -32,6 +32,8 @@ from tests.conftest import authed_client
 
 ROOT = Path(__file__).resolve().parent.parent
 H = {"X-Requested-With": "tests"}
+# The interface itself, which only somebody who logged in may load
+BUILT_SCRIPT = "/" + next((ROOT / "static" / "app" / "assets").glob("*.js")).relative_to(ROOT).as_posix()
 
 # Every test starts from an empty schema: lockouts, saved settings and queued
 # notifications from one test must not decide another
@@ -93,13 +95,13 @@ def test_only_the_login_page_and_the_probes_are_public():
             return {p: (await c.get(p, headers={"Accept": "text/html"} if not (
                         p.startswith("/api/") or p.startswith("/static/")) else {})).status_code
                     for p in ("/", "/devices", "/admin", "/docs", "/api/v1/devices",
-                              "/api/v1/admin/users", "/static/js/app.js",
+                              "/api/v1/admin/users", BUILT_SCRIPT,
                               "/login", "/health", "/health/ready", "/api/v1/auth/info",
                               "/static/js/login.js", "/static/css/theme-tactical.css")}
     codes = run(check())
     for page in ("/", "/devices", "/admin", "/docs"):
         assert codes[page] == 303, page
-    for api in ("/api/v1/devices", "/api/v1/admin/users", "/static/js/app.js"):
+    for api in ("/api/v1/devices", "/api/v1/admin/users", BUILT_SCRIPT):
         assert codes[api] == 401, api
     for public in ("/login", "/health", "/health/ready", "/api/v1/auth/info",
                    "/static/js/login.js", "/static/css/theme-tactical.css"):

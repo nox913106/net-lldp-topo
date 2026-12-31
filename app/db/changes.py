@@ -33,8 +33,9 @@ from sqlalchemy.orm import ORMExecuteState, Session
 CHANNEL = "mf_topomon_live"
 
 # table -> topic. A table that is not here is one no page shows on its own:
-# raw_links is only visible once it is merged, user_sessions is written by
-# merely looking at a page, device_addresses is for matching traps.
+# raw_links is only visible once it is merged, device_addresses is for matching
+# traps, and user_sessions is written by merely looking at a page (but see
+# DELETE_TOPIC).
 TABLE_TOPIC = {
     "devices": "devices",
     "merged_links": "links",
@@ -50,6 +51,11 @@ TABLE_TOPIC = {
     "system_settings": "settings",
     "notification_deliveries": "notifications",
 }
+
+# Ending a session is news where refreshing its idle timer is not: the stream
+# it was watching through has to stop (app/core/live.py), and the accounts page
+# shows how many there are.
+DELETE_TOPIC = {"user_sessions": "accounts"}
 
 # Changes that are only a new measurement. They arrive all the time - every
 # device of the fleet, once per cycle - so they are a topic of their own that
@@ -133,7 +139,8 @@ def _do_orm_execute(state: ORMExecuteState) -> None:
     if not (state.is_insert or state.is_update or state.is_delete):
         return
     table = getattr(state.statement, "table", None)
-    topic = TABLE_TOPIC.get(getattr(table, "name", ""))
+    name = getattr(table, "name", "")
+    topic = TABLE_TOPIC.get(name) or (DELETE_TOPIC.get(name) if state.is_delete else None)
     if topic is not None:
         mark(state.session, topic)
 

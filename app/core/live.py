@@ -65,7 +65,9 @@ METRICS_INTERVAL = 5.0
 # quiet night from a connection that died without a word
 # (frontend/src/core/live.js).
 HEARTBEAT = 15.0
-# How often a stream checks that its login still exists
+# How often a stream checks that its login still exists. Logging out, being
+# disabled or getting another role is announced ("accounts") and checked at
+# once; this is for what nobody writes down, a session that expired.
 SESSION_CHECK = 30.0
 
 LISTENER_PING = 30.0
@@ -357,18 +359,18 @@ async def stream(token: str) -> AsyncIterator[str]:
             topics = await sub.next(HEARTBEAT)
             if hub.closing:
                 return
+            # No database session is held between checks: a stream lives for
+            # days, and a pool of thirty would be gone after thirty tabs
+            if "accounts" in (topics or ()) or time.monotonic() - checked >= SESSION_CHECK:
+                checked = time.monotonic()
+                if not await _still_logged_in(token):
+                    yield _event("logout", {})
+                    return
             if topics is None:
                 yield _event("state", {"live": hub.connected})
             elif topics:
                 yield _event("change", {"topics": sorted(topics)})
             else:
                 yield _event("ping", {})
-            # No database session is held between checks: a stream lives for
-            # days, and a pool of thirty would be gone after thirty tabs
-            if time.monotonic() - checked >= SESSION_CHECK:
-                checked = time.monotonic()
-                if not await _still_logged_in(token):
-                    yield _event("logout", {})
-                    return
     finally:
         hub.unsubscribe(sub)

@@ -6,7 +6,7 @@ import { API_BASE, apiJson, apiRequest, patient } from '../core/api.js'
 import { toast } from '../core/dialogs.js'
 import { alertIcon, alertType, dateTime, parseTime } from '../core/format.js'
 import { t } from '../core/i18n.js'
-import { useLive } from '../core/live.js'
+import { useLive, WALL_POLL } from '../core/live.js'
 import { notifyAlerts } from '../core/sound.js'
 
 const FILTERS = [['active', 'activeAlerts'], ['all', 'all'], ['critical', 'critical'], ['warning', 'warning']]
@@ -27,7 +27,7 @@ const refresh = useLive(['alerts'], async ctx => {
   const byId = new Map([...active.alerts, ...recent.alerts].map(a => [a.id, a]))
   alerts.value = [...byId.values()].sort((a, b) => parseTime(b.triggered_at) - parseTime(a.triggered_at))
   notifyAlerts(active.alerts)
-}, { every: 30 })
+}, { every: 30, everyLive: WALL_POLL })
 
 const now = ref(Date.now())
 let clock = null

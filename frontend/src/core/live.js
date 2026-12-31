@@ -25,6 +25,12 @@ import { API_BASE } from './api.js'
 const SILENCE = 45000
 const RETRY_MAX = 30000
 const SLOW_POLL = 300
+// The map and the alert list are what a wall display shows, and looking at
+// them counts as being there (patient() in api.js). On a night when nothing
+// changes this timer is all the server hears from them, so it has to be well
+// under the shortest idle limit an administrator can set: 5 minutes
+// (AuthSettings in app/core/sysconf.py).
+export const WALL_POLL = 120
 
 export const live = reactive({
   // connecting: not yet · live: changes are pushed · polling: on a timer
